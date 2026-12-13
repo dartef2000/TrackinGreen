@@ -128,7 +128,7 @@
             <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">PRO</span>
           </div>
           <button type="button" id="copyTelegramBtn" onclick="copyTelegramReport()" class="text-xs bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition-colors">
-            <span>✈️</span> Copiar Resumo Telegram
+            <span>✈️</span> Copiar Resumo para o Telegram
           </button>
         </div>
 
@@ -151,7 +151,7 @@
         <div id="lockAdvancedOverlay" onclick="openUpgradeModal('A Análise por Casa, por Tipo de Aposta e o Resumo para Telegram são exclusivos do Plano Pro.')" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-[4px] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-slate-950/75 transition-all z-10">
           <span class="text-2xl mb-1">🔒</span>
           <p class="text-sm font-bold text-white">Métricas Avançadas Exclusivas PRO</p>
-          <p class="text-xs text-slate-400 max-w-xs mt-1">Vê em que casa tens mais lucro, analisa Simples vs. Múltiplas e exporta relatórios para Telegram.</p>
+          <p class="text-xs text-slate-400 max-w-xs mt-1">Vê em que casa tens mais lucro, analisa Simples vs. Múltiplas e exporta relatórios para o Telegram.</p>
           <span class="mt-3 text-xs font-bold bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl">Desbloquear Plano Pro</span>
         </div>
       </div>
@@ -183,7 +183,7 @@
         <button onclick="closeUpgradeModal()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
       </div>
       <p id="upgradeReasonText" class="text-xs text-slate-300 bg-slate-950 border border-slate-800 p-3 rounded-xl">
-        Atingiste o limite do Plano Grátis (máximo de 2 bancas e 3 apostas por banca).
+        Atingiste o limite do Plano Grátis.
       </p>
       <ul class="space-y-2 text-xs text-slate-300">
         <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Bancas e apostas 100% ilimitadas</li>
@@ -259,8 +259,8 @@
           <div>
             <label class="block text-xs text-slate-400 mb-1">Tipo de Aposta</label>
             <select id="betTypeInput" onchange="handleTypeChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500 font-medium text-emerald-400">
-              <option value="simples">Simples (1 evento)</option>
-              <option value="combinada">Combinada (até 30)</option>
+              <option value="simples">Simples</option>
+              <option value="combinada">Combinada</option>
               <option value="2/3">Múltipla 2/3</option>
               <option value="2/4">Múltipla 2/4</option>
               <option value="3/4">Múltipla 3/4</option>
@@ -284,6 +284,7 @@
             <div>
               <label class="block text-xs text-slate-400 mb-1">Resultado</label>
               <select id="simpleResultInput" onchange="updateLivePreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                <option value="pending">Pendente (Em jogo)</option>
                 <option value="won">Ganha (Green)</option>
                 <option value="lost">Perdida (Red)</option>
                 <option value="void">Anulada (Odd 1.00)</option>
@@ -612,7 +613,7 @@
       return combos;
     }
 
-    function calculateBetMetrics() {
+        function calculateBetMetrics() {
       const bookie = document.getElementById("bookieInput").value;
       const type = document.getElementById("betTypeInput").value;
       const totalStake = parseFloat(document.getElementById("stakeInput").value) || 0;
@@ -624,7 +625,7 @@
 
         let totalReturn = 0;
         if (status === "won") totalReturn = totalStake * odd;
-        else if (status === "void") totalReturn = totalStake;
+        else if (status === "void" || status === "pending") totalReturn = totalStake;
 
         return {
           bankId: currentBankId,
@@ -634,7 +635,7 @@
           stake: totalStake,
           odd,
           result: status,
-          profit: Number((totalReturn - totalStake).toFixed(2)),
+          profit: status === "pending" ? 0 : Number((totalReturn - totalStake).toFixed(2)),
           legs: [],
           combosCount: 1
         };
@@ -650,33 +651,52 @@
         });
       });
 
-      const k = type === "combinada" ? legs.length : parseInt(type.split("/")[0], 10);
+      return recalculateMultiFromLegs(bookie, type, totalStake, legs);
+    }
+
+    function recalculateMultiFromLegs(bookie, rawType, totalStake, legs) {
+      const isComb = rawType === "combinada" || rawType.startsWith("Combinada");
+      const cleanType = rawType.startsWith("Múltipla ") ? rawType.replace("Múltipla ", "") : rawType;
+      const k = isComb ? legs.length : parseInt(cleanType.split("/")[0], 10);
       const combos = getCombinations(legs, k);
       const combosCount = combos.length || 1;
       const stakePerCombo = totalStake / combosCount;
 
       let totalReturn = 0;
       let totalEffectiveOdd = 0;
+      let hasPendingWinningCombo = false;
 
       combos.forEach(combo => {
         let comboOdd = 1;
         let isLost = false;
+        let isPending = false;
         combo.forEach(leg => {
           if (leg.status === "lost") isLost = true;
+          else if (leg.status === "pending") isPending = true;
           else if (leg.status === "won") comboOdd *= leg.odd;
         });
-        if (!isLost) totalReturn += stakePerCombo * comboOdd;
+        if (!isLost) {
+          if (isPending) hasPendingWinningCombo = true;
+          else totalReturn += stakePerCombo * comboOdd;
+        }
         totalEffectiveOdd += combo.reduce((acc, l) => acc * (l.odd || 1), 1);
       });
 
-      const profit = totalReturn - totalStake;
       let overallResult = "lost";
-      if (profit > 0.001) overallResult = "won";
-      else if (Math.abs(profit) <= 0.001 && totalStake > 0) overallResult = "void";
+      let profit = totalReturn - totalStake;
 
-      const displayType = type === "combinada" ? `Combinada (${legs.length} jogos)` : `Múltipla ${type}`;
+      if (hasPendingWinningCombo) {
+        overallResult = "pending";
+        profit = 0;
+      } else if (profit > 0.001) {
+        overallResult = "won";
+      } else if (Math.abs(profit) <= 0.001 && totalStake > 0) {
+        overallResult = "void";
+      }
+
+      const displayType = isComb ? `Combinada (${legs.length} jogos)` : `Múltipla ${cleanType}`;
       const summaryTitle = legs.map(l => l.name || "Jogo").join(" + ");
-      const avgOdd = type === "combinada" ? legs.reduce((acc, l) => acc * (l.odd || 1), 1) : (totalEffectiveOdd / combosCount);
+      const avgOdd = isComb ? legs.reduce((acc, l) => acc * (l.odd || 1), 1) : (totalEffectiveOdd / combosCount);
 
       return {
         bankId: currentBankId,
@@ -691,6 +711,35 @@
         combosCount
       };
     }
+
+    window.addLegRow = (canRemove = true) => {
+      const container = document.getElementById("legsContainer");
+      if (container.children.length >= 30) {
+        alert("Limite máximo de 30 seleções atingido.");
+        return;
+      }
+      const index = container.children.length + 1;
+      const div = document.createElement("div");
+      div.className = "leg-row bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-2";
+      div.innerHTML = `
+        <div class="flex justify-between items-center gap-2">
+          <input type="text" required placeholder="Jogo ${index}" class="leg-name w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+          ${canRemove ? `<button type="button" onclick="removeLegRow(this)" class="text-slate-500 hover:text-rose-400 text-sm px-1">✕</button>` : ""}
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" step="0.01" min="1.01" required placeholder="Odd" oninput="updateLivePreview()" class="leg-odd w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+          <select onchange="updateLivePreview()" class="leg-status w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+            <option value="pending">Pendente</option>
+            <option value="won">Ganha (Green)</option>
+            <option value="lost">Perdida (Red)</option>
+            <option value="void">Anulada (1.00)</option>
+          </select>
+        </div>
+      `;
+      container.appendChild(div);
+      updateLegCounter();
+      updateLivePreview();
+    };
 
     window.updateLivePreview = () => {
       const data = calculateBetMetrics();
@@ -829,16 +878,47 @@
       const labels = ["Início"];
       const cumulativeData = [initCap];
 
-      bets.forEach((bet, index) => {
-        totalProfit += bet.profit;
-        if (bet.result !== "void") {
-          totalStaked += bet.stake;
-          validBetsCount++;
-          if (bet.profit > 0 || bet.result === "won") wonCount++;
-        }
-        labels.push(`#${index + 1}`);
-        cumulativeData.push(Number((initCap + totalProfit).toFixed(2)));
-      });
+         bets.forEach((bet, index) => {
+     if (bet.result === "pending") return;
+     totalProfit += bet.profit;
+     if (bet.result !== "void") {
+       totalStaked += bet.stake;
+       validBetsCount++;
+       if (bet.profit > 0 || bet.result === "won") wonCount++;
+     }
+     labels.push(`#${labels.length}`);
+     cumulativeData.push(Number((initCap + totalProfit).toFixed(2)));
+   });
+       window.settleSimpleBet = async (id, newStatus) => {
+   if (!currentUser) return;
+   const bet = allBets.find(b => b.id === id);
+   if (!bet) return;
+
+   let totalReturn = 0;
+   if (newStatus === "won") totalReturn = bet.stake * bet.odd;
+   else if (newStatus === "void") totalReturn = bet.stake;
+
+   const newProfit = Number((totalReturn - bet.stake).toFixed(2));
+   await setDoc(doc(db, "users", currentUser.uid, "apostas", id), {
+     result: newStatus,
+     profit: newProfit
+   }, { merge: true });
+ };
+
+ window.settleLeg = async (betId, legIndex, newStatus) => {
+   if (!currentUser) return;
+   const bet = allBets.find(b => b.id === betId);
+   if (!bet || !bet.legs) return;
+
+   const updatedLegs = bet.legs.map((l, idx) => idx === legIndex ? { ...l, status: newStatus } : l);
+   const recalculated = recalculateMultiFromLegs(bet.bookie, bet.type, bet.stake, updatedLegs);
+
+   await setDoc(doc(db, "users", currentUser.uid, "apostas", betId), {
+     legs: updatedLegs,
+     result: recalculated.result,
+     profit: recalculated.profit
+   }, { merge: true });
+ };
 
       const currentBank = initCap + totalProfit;
       const roi = totalStaked > 0 ? (totalProfit / totalStaked) * 100 : 0;
@@ -885,48 +965,67 @@
         listEl.innerHTML = `<p class="p-6 text-center text-sm text-slate-500">Carrega no botão "+" para registar a tua primeira aposta nesta banca.</p>`;
       } else {
         listEl.innerHTML = [...bets].reverse().map(bet => {
-          const isPositive = bet.profit > 0.001;
-          const isNegative = bet.profit < -0.001;
-          const badgeColor = isPositive ? "bg-emerald-500/10 text-emerald-400" : isNegative ? "bg-rose-500/10 text-rose-400" : "bg-slate-800 text-slate-400";
-          const statusLabel = isPositive ? "Ganha" : isNegative ? "Perdida" : "Anulada / Empate";
-          const betTypeTag = bet.type || "Simples";
-          const bookieTag = bet.bookie ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">${bet.bookie}</span>` : "";
+       const isPending = bet.result === "pending";
+       const isPositive = !isPending && bet.profit > 0.001;
+       const isNegative = !isPending && bet.profit < -0.001;
+       const badgeColor = isPending ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                        : isPositive ? "bg-emerald-500/10 text-emerald-400"
+                        : isNegative ? "bg-rose-500/10 text-rose-400"
+                        : "bg-slate-800 text-slate-400";
+       const statusLabel = isPending ? "⏳ Pendente"
+                         : isPositive ? "Ganha"
+                         : isNegative ? "Perdida"
+                         : "Anulada / Empate";
+       const betTypeTag = bet.type || "Simples";
+       const bookieTag = bet.bookie ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">${bet.bookie}</span>` : "";
 
-          let legsHtml = "";
-          if (bet.legs && bet.legs.length > 0) {
-            legsHtml = `<div class="mt-2 pl-2.5 border-l-2 border-slate-800 space-y-1">` + bet.legs.map(s => {
-              const sColor = s.status === "won" ? "text-emerald-400" : s.status === "lost" ? "text-rose-400" : "text-slate-400";
-              const sIcon = s.status === "won" ? "✓" : s.status === "lost" ? "✕" : "↺";
-              return `<div class="text-xs text-slate-400 flex justify-between gap-2"><span><span class="${sColor} font-bold mr-1">${sIcon}</span>${s.name}</span><span class="text-slate-500">@${Number(s.odd).toFixed(2)}</span></div>`;
-            }).join("") + `</div>`;
-          }
+       let legsHtml = "";
+       if (bet.legs && bet.legs.length > 0) {
+         legsHtml = `<div class="mt-2 pl-2.5 border-l-2 border-slate-800 space-y-1.5">` + bet.legs.map((s, legIdx) => {
+           const sColor = s.status === "won" ? "text-emerald-400" : s.status === "lost" ? "text-rose-400" : s.status === "pending" ? "text-amber-300" : "text-slate-400";
+           const sIcon = s.status === "won" ? "✓" : s.status === "lost" ? "✕" : s.status === "pending" ? "⏳" : "↺";
+           const legActions = s.status === "pending" ? `
+             <span class="inline-flex items-center gap-1 ml-2">
+               <button onclick="settleLeg('${bet.id}', ${legIdx}, 'won')" class="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 text-[10px] font-bold" title="Green">✓</button>
+               <button onclick="settleLeg('${bet.id}', ${legIdx}, 'lost')" class="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-[10px] font-bold" title="Red">✕</button>
+               <button onclick="settleLeg('${bet.id}', ${legIdx}, 'void')" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] font-bold" title="Anular">↺</button>
+             </span>` : "";
+           return `<div class="text-xs text-slate-400 flex justify-between items-center gap-2"><span><span class="${sColor} font-bold mr-1">${sIcon}</span>${s.name}${legActions}</span><span class="text-slate-500">@${Number(s.odd).toFixed(2)}</span></div>`;
+         }).join("") + `</div>`;
+       }
 
-          return `
-            <div class="p-4 flex items-start justify-between hover:bg-slate-800/30 transition-colors gap-3">
-              <div class="space-y-1 flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  ${bookieTag}
-                  <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${betTypeTag}</span>
-                  <p class="font-medium text-sm text-slate-100">${bet.event}</p>
-                </div>
-                <div class="flex items-center gap-2 text-xs text-slate-400 flex-wrap">
-                  <span>Apostado: ${bet.stake.toFixed(2)}€</span>
-                  <span>•</span>
-                  <span>Odd ${bet.type && bet.type.startsWith("Múltipla") ? "Média" : "Total"}: ${bet.odd.toFixed(2)}</span>
-                  <span class="px-2 py-0.5 rounded-md font-medium ${badgeColor}">${statusLabel}</span>
-                </div>
-                ${legsHtml}
-              </div>
-              <div class="flex items-center gap-3 shrink-0">
-                <span class="font-bold text-sm ${bet.profit > 0 ? "text-emerald-400" : bet.profit < 0 ? "text-rose-400" : "text-slate-400"}">
-                  ${bet.profit > 0 ? "+" : ""}${bet.profit.toFixed(2)} €
-                </span>
-                <button onclick="deleteBet('${bet.id}')" class="text-slate-600 hover:text-rose-400 text-xs p-1" title="Apagar">✕</button>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
+       const simpleSettleBtns = (isPending && (!bet.legs || bet.legs.length === 0)) ? `
+         <div class="flex items-center gap-1.5 mt-2">
+           <button onclick="settleSimpleBet('${bet.id}', 'won')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30">✓ Green</button>
+           <button onclick="settleSimpleBet('${bet.id}', 'lost')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30">✕ Red</button>
+           <button onclick="settleSimpleBet('${bet.id}', 'void')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">↺ Anular</button>
+         </div>` : "";
+
+       return `
+         <div class="p-4 flex items-start justify-between hover:bg-slate-800/30 transition-colors gap-3">
+           <div class="space-y-1 flex-1">
+             <div class="flex items-center gap-2 flex-wrap">
+               ${bookieTag}
+               <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${betTypeTag}</span>
+               <p class="font-medium text-sm text-slate-100">${bet.event}</p>
+             </div>
+             <div class="flex items-center gap-2 text-xs text-slate-400 flex-wrap">
+               <span>Apostado: ${bet.stake.toFixed(2)}€</span>
+               <span>•</span>
+               <span>Odd ${bet.type && bet.type.startsWith("Múltipla") ? "Média" : "Total"}: ${bet.odd.toFixed(2)}</span>
+               <span class="px-2 py-0.5 rounded-md font-medium ${badgeColor}">${statusLabel}</span>
+             </div>
+             ${simpleSettleBtns}
+             ${legsHtml}
+           </div>
+           <div class="flex items-center gap-3 shrink-0">
+             <span class="font-bold text-sm ${isPending ? "text-amber-300" : bet.profit > 0 ? "text-emerald-400" : bet.profit < 0 ? "text-rose-400" : "text-slate-400"}">
+               ${isPending ? "Em jogo" : `${bet.profit > 0 ? "+" : ""}${bet.profit.toFixed(2)} €`}
+             </span>
+             <button onclick="deleteBet('${bet.id}')" class="text-slate-600 hover:text-rose-400 text-xs p-1" title="Apagar">✕</button>
+           </div>
+         </div>
+       `;
 
             updateProAnalytics(bets, activeBank.name || "Banca Principal", initCap, currentBank, totalProfit, roi, winRate);
       renderChart(labels, cumulativeData, totalProfit >= 0);
@@ -939,6 +1038,7 @@
       const typeMap = {};
 
       bets.forEach(bet => {
+        if (bet.result === "pending") return;
         const bName = bet.bookie || "Outra";
         if (!bookieMap[bName]) bookieMap[bName] = { profit: 0, staked: 0, count: 0, won: 0 };
         bookieMap[bName].profit += bet.profit;
