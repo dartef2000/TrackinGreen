@@ -1029,7 +1029,9 @@
         }).join("");
       }
 
-      updateProAnalytics(bets, activeBank.name || "Banca Principal", initCap, currentBank, totalProfit, roi, winRate);
+     updateProAnalytics(bets, activeBank.name || "Banca Principal", initCap, currentBank, totalProfit, roi, winRate);
+     renderChart(labels, cumulativeData, totalProfit >= 0);
+    }
 
     let lastTelegramSummary = "";
 
