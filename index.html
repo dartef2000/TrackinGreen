@@ -1022,14 +1022,14 @@
              <span class="font-bold text-sm ${isPending ? "text-amber-300" : bet.profit > 0 ? "text-emerald-400" : bet.profit < 0 ? "text-rose-400" : "text-slate-400"}">
                ${isPending ? "Em jogo" : `${bet.profit > 0 ? "+" : ""}${bet.profit.toFixed(2)} €`}
              </span>
-             <button onclick="deleteBet('${bet.id}')" class="text-slate-600 hover:text-rose-400 text-xs p-1" title="Apagar">✕</button>
+            <button onclick="deleteBet('${bet.id}')" class="text-slate-600 hover:text-rose-400 text-xs p-1" title="Apagar">✕</button>
            </div>
          </div>
        `;
+        }).join("");
+      }
 
-            updateProAnalytics(bets, activeBank.name || "Banca Principal", initCap, currentBank, totalProfit, roi, winRate);
-      renderChart(labels, cumulativeData, totalProfit >= 0);
-    }
+      updateProAnalytics(bets, activeBank.name || "Banca Principal", initCap, currentBank, totalProfit, roi, winRate);
 
     let lastTelegramSummary = "";
 
