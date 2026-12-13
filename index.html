@@ -15,70 +15,138 @@
   </script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
+
+  <!-- Ecrã de Login / Registo -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl">
+      <div class="text-center space-y-1">
+        <span class="text-3xl">📊</span>
+        <h1 class="text-xl font-bold text-slate-100">Dashboard - Apostas Desportivas</h1>
+        <p class="text-xs text-slate-400">Gere as tuas bancas e analisa o teu desempenho</p>
+      </div>
+
+      <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-emerald-500 text-slate-950 transition-all">Entrar</button>
+        <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-400 hover:text-white transition-all">Criar Conta</button>
+      </div>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Email</label>
+          <input type="email" id="authEmail" required placeholder="o-teu-email@exemplo.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Palavra-passe</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div id="promoCodeWrapper" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Código de Tipster / Promocional <span class="text-slate-500">(Opcional)</span></label>
+          <input type="text" id="authPromoCode" placeholder="Ex: TIPSTER10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm uppercase focus:outline-none focus:border-emerald-500">
+          <p class="text-[11px] text-emerald-400/90 mt-1">Com código de comunidade tens acesso ao Plano Pro por 9,99 €/mês vitalícios.</p>
+        </div>
+        <p id="authErrorMsg" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-3 rounded-xl transition-colors">Entrar na Conta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Aplicação Principal (Oculta até fazer login) -->
+  <div id="appContainer" class="hidden">
     <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-10 flex justify-between items-center gap-2">
-    <div class="flex items-center gap-1.5 flex-1 min-w-0">
-      <select id="bankrollSelect" onchange="switchBankroll()" class="bg-slate-800 text-sm font-bold rounded-lg px-2.5 py-1.5 border border-slate-700 truncate max-w-[160px] sm:max-w-xs"></select>
-      <button onclick="openEditBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1.5 rounded-lg border border-slate-700 shrink-0" title="Editar ou apagar banca">⚙️</button>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
-      <span id="syncStatus" class="text-xs px-2 py-1 rounded-full bg-slate-800 text-slate-400">A ligar...</span>
-    </div>
-  </header>
+      <div class="flex items-center gap-1.5 flex-1 min-w-0">
+        <select id="bankrollSelect" onchange="switchBankroll()" class="bg-slate-800 text-sm font-bold rounded-lg px-2.5 py-1.5 border border-slate-700 truncate max-w-[140px] sm:max-w-xs"></select>
+        <button onclick="openEditBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1.5 rounded-lg border border-slate-700 shrink-0" title="Editar ou apagar banca">⚙️</button>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
+        <span id="planBadge" onclick="openUpgradeModal()" class="cursor-pointer text-[11px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">FREE</span>
+        <span id="syncStatus" class="hidden sm:inline-block text-xs px-2 py-1 rounded-full bg-slate-800 text-slate-400">A ligar...</span>
+        <button onclick="logoutUser()" class="text-xs bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 px-2 py-1.5 rounded-lg border border-slate-700" title="Terminar Sessão">Sair</button>
+      </div>
+    </header>
+    <main class="max-w-4xl mx-auto p-4 space-y-5">
+      <div id="statusBanner" class="p-4 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 uppercase font-semibold">Estado da Banca</p>
+          <h2 id="statusMessage" class="text-base font-bold mt-1">Tudo a zeros! A banca está intacta, agora é ter paciência e esperar pela entrada certa.</h2>
+        </div>
+        <span id="statusIcon" class="text-2xl">⚪</span>
+      </div>
 
-  <main class="max-w-4xl mx-auto p-4 space-y-5">
-    <div id="statusBanner" class="p-4 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-between">
-      <div>
-        <p class="text-xs text-slate-400 uppercase font-semibold">Estado da Banca</p>
-        <h2 id="statusMessage" class="text-base font-bold mt-1">Tudo a zeros! A banca está intacta, agora é ter paciência e esperar pela entrada certa.</h2>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-2">
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Capital Inicial: <strong id="initCapDisplay" class="text-slate-200">0.00 €</strong></span>
+          <span>Objetivo: <strong id="goalDisplay" class="text-emerald-400">0.00 €</strong></span>
+        </div>
+        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+          <div id="goalBar" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
+        </div>
       </div>
-      <span id="statusIcon" class="text-2xl">⚪</span>
-    </div>
 
-    <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-2">
-      <div class="flex justify-between text-xs text-slate-400">
-        <span>Capital Inicial: <strong id="initCapDisplay" class="text-slate-200">0.00 €</strong></span>
-        <span>Objetivo: <strong id="goalDisplay" class="text-emerald-400">0.00 €</strong></span>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <p class="text-xs text-slate-400">Banca Atual</p>
+          <p id="currentBankDisplay" class="text-lg font-bold mt-1">0.00 €</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <p class="text-xs text-slate-400">Lucro Líquido</p>
+          <p id="totalProfit" class="text-lg font-bold mt-1">0.00 €</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <p class="text-xs text-slate-400">ROI / Acerto</p>
+          <p id="roiWinDisplay" class="text-lg font-bold mt-1">0% / 0%</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <p class="text-xs text-slate-400">Total Apostado</p>
+          <p id="totalStaked" class="text-lg font-bold mt-1">0.00 €</p>
+        </div>
       </div>
-      <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
-        <div id="goalBar" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
-      </div>
-    </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
-        <p class="text-xs text-slate-400">Banca Atual</p>
-        <p id="currentBankDisplay" class="text-lg font-bold mt-1">0.00 €</p>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl h-64">
+        <canvas id="profitChart"></canvas>
       </div>
-      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
-        <p class="text-xs text-slate-400">Lucro Líquido</p>
-        <p id="totalProfit" class="text-lg font-bold mt-1">0.00 €</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
-        <p class="text-xs text-slate-400">ROI / Acerto</p>
-        <p id="roiWinDisplay" class="text-lg font-bold mt-1">0% / 0%</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
-        <p class="text-xs text-slate-400">Total Apostado</p>
-        <p id="totalStaked" class="text-lg font-bold mt-1">0.00 €</p>
-      </div>
-    </div>
 
-    <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl h-64">
-      <canvas id="profitChart"></canvas>
-    </div>
-
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-      <div class="p-4 border-b border-slate-800 flex justify-between">
-        <h3 class="text-sm font-semibold">Histórico</h3>
-        <span id="betCount" class="text-xs text-slate-400">0 apostas</span>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex justify-between">
+          <h3 class="text-sm font-semibold">Histórico</h3>
+          <span id="betCount" class="text-xs text-slate-400">0 apostas</span>
+        </div>
+        <div id="betsList" class="divide-y divide-slate-800"></div>
       </div>
-      <div id="betsList" class="divide-y divide-slate-800"></div>
-    </div>
-  </main>
+    </main>
 
-  <button onclick="openModal()" class="fixed bottom-16 right-6 w-14 h-14 bg-emerald-500 text-slate-950 rounded-full text-3xl font-bold shadow-lg">+</button>
-   
+    <button onclick="openModal()" class="fixed bottom-16 right-6 w-14 h-14 bg-emerald-500 text-slate-950 rounded-full text-3xl font-bold shadow-lg">+</button>
+  </div>
+
+  <!-- Modal Upgrade Plano Pro -->
+  <div id="upgradeModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-emerald-500/30 w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🚀</span>
+          <h3 class="text-lg font-bold text-white">Atualizar para Plano Pro</h3>
+        </div>
+        <button onclick="closeUpgradeModal()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+      </div>
+      <p id="upgradeReasonText" class="text-xs text-slate-300 bg-slate-950 border border-slate-800 p-3 rounded-xl">
+        Atingiste o limite do Plano Grátis (máximo de 2 bancas e 3 apostas por banca).
+      </p>
+      <ul class="space-y-2 text-xs text-slate-300">
+        <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Bancas e apostas 100% ilimitadas</li>
+        <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Combinadas e Múltiplas até 30 seleções</li>
+        <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Métricas avançadas e experiência sem anúncios</li>
+      </ul>
+      <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl text-center space-y-1">
+        <p id="upgradePriceLabel" class="text-xs text-slate-400 uppercase font-semibold">Tarifa Oficial</p>
+        <p id="upgradePriceValue" class="text-2xl font-extrabold text-emerald-400">19,99 € <span class="text-xs font-normal text-slate-400">/ mês</span></p>
+        <p id="upgradePromoBadge" class="text-[11px] text-emerald-400 hidden">Tarifa Exclusiva de Comunidade aplicada!</p>
+      </div>
+      <button type="button" onclick="requestProAccess()" id="requestProBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl transition-colors">
+        Quero Acesso Pro (Em Breve)
+      </button>
+    </div>
+  </div>
+
   <!-- Modal Gerir / Nova Banca -->
   <div id="bankModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-4">
@@ -109,7 +177,6 @@
       </form>
     </div>
   </div>
- 
   <!-- Modal Nova Aposta -->
   <div id="betModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
@@ -194,13 +261,15 @@
       </form>
     </div>
   </div>
-    <script type="module">
+
+  <script type="module">
     const host = ["https://www", "gstatic", "com"].join(".");
     const pasta = ["", "firebasejs", "10.8.0", ""].join("/");
     const cdn = host + pasta;
 
     const { initializeApp } = await import(cdn + "firebase-app.js");
-    const { getFirestore, collection, addDoc, setDoc, onSnapshot, query, orderBy, deleteDoc, doc } = await import(cdn + "firebase-firestore.js");
+    const { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } = await import(cdn + "firebase-auth.js");
+    const { getFirestore, collection, addDoc, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, deleteDoc, doc } = await import(cdn + "firebase-firestore.js");
 
     const firebaseConfig = {
       apiKey: "AIzaSyAqGHCBLbXM9Kt-DB65ocb3FDXCPDL-YT4",
@@ -212,49 +281,234 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
-    const banksCol = collection(db, "bancas");
-    const betsCol = collection(db, "apostas");
+
+    let currentUser = null;
+    let userProfile = { plan: "free", promoCode: "" };
+    let banksCol = null;
+    let betsCol = null;
+    let unsubBanks = null;
+    let unsubBets = null;
 
     let banks = [];
     let currentBankId = localStorage.getItem("activeBankId") || "default";
     let allBets = [];
     let chartInstance = null;
+    let authMode = "login";
 
-    // Escutar Bancas
-    onSnapshot(query(banksCol, orderBy("createdAt", "asc")), (snap) => {
-  const customDefault = snap.docs.find(d => d.id === "default");
-  const defaultBank = customDefault 
-    ? { id: "default", ...customDefault.data() } 
-    : { id: "default", name: "Banca Principal", initialCapital: 0, goal: 0 };
+    // Alternar separador Login / Registo
+    window.switchAuthTab = (mode) => {
+      authMode = mode;
+      const loginBtn = document.getElementById("tabLoginBtn");
+      const regBtn = document.getElementById("tabRegisterBtn");
+      const promoWrap = document.getElementById("promoCodeWrapper");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      document.getElementById("authErrorMsg").classList.add("hidden");
 
-  banks = [defaultBank];
-  snap.forEach(d => {
-    if (d.id !== "default") banks.push({ id: d.id, ...d.data() });
-  });
+      if (mode === "login") {
+        loginBtn.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 transition-all";
+        regBtn.className = "py-2 rounded-lg text-slate-400 hover:text-white transition-all";
+        promoWrap.classList.add("hidden");
+        submitBtn.textContent = "Entrar na Conta";
+      } else {
+        regBtn.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 transition-all";
+        loginBtn.className = "py-2 rounded-lg text-slate-400 hover:text-white transition-all";
+        promoWrap.classList.remove("hidden");
+        submitBtn.textContent = "Criar Conta Grátis";
+      }
+    };
 
-  if (!banks.some(b => b.id === currentBankId)) {
-    currentBankId = "default";
-  }
-  renderBankSelect();
-  updateDashboard();
-});
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const promoCode = document.getElementById("authPromoCode").value.trim().toUpperCase();
+      const errEl = document.getElementById("authErrorMsg");
+      const btn = document.getElementById("authSubmitBtn");
 
-    // Escutar Apostas
-    onSnapshot(query(betsCol, orderBy("timestamp", "asc")), (snap) => {
-      const statusEl = document.getElementById("syncStatus");
-      statusEl.textContent = "Sincronizado";
-      statusEl.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "A processar...";
 
-      allBets = [];
-      snap.forEach(d => allBets.push({ id: d.id, ...d.data() }));
-      updateDashboard();
-    }, (err) => {
-      console.error(err);
-      const statusEl = document.getElementById("syncStatus");
-      statusEl.textContent = "Erro de ligação";
-      statusEl.className = "text-xs px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400";
+      try {
+        if (authMode === "login") {
+          await signInWithEmailAndPassword(auth, email, password);
+        } else {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await setDoc(doc(db, "users", cred.user.uid), {
+            email,
+            plan: "free",
+            promoCode: promoCode || "",
+            createdAt: Date.now()
+          });
+        }
+      } catch (err) {
+        errEl.textContent = err.code === "auth/invalid-credential" || err.code === "auth/wrong-password"
+          ? "Email ou palavra-passe incorretos."
+          : err.code === "auth/email-already-in-use"
+          ? "Este email já tem uma conta registada."
+          : "Erro: " + err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === "login" ? "Entrar na Conta" : "Criar Conta Grátis";
+      }
     });
+
+    window.logoutUser = () => signOut(auth);
+    // Migração automática dos dados globais antigos na primeira conta criada
+    async function migrateLegacyDataIfNeeded(uid) {
+      const markerKey = "migrated_v1_" + uid;
+      if (localStorage.getItem(markerKey)) return;
+
+      try {
+        const userBanksSnap = await getDocs(collection(db, "users", uid, "bancas"));
+        const userBetsSnap = await getDocs(collection(db, "users", uid, "apostas"));
+
+        if (userBanksSnap.empty && userBetsSnap.empty) {
+          const oldBanks = await getDocs(collection(db, "bancas"));
+          const oldBets = await getDocs(collection(db, "apostas"));
+
+          if (!oldBanks.empty || !oldBets.empty) {
+            for (const d of oldBanks.docs) {
+              await setDoc(doc(db, "users", uid, "bancas", d.id), d.data());
+            }
+            for (const d of oldBets.docs) {
+              await setDoc(doc(db, "users", uid, "apostas", d.id), d.data());
+            }
+            // Torna a primeira conta (dona dos dados antigos) VIP/Pro automaticamente
+            await setDoc(doc(db, "users", uid), { plan: "pro" }, { merge: true });
+          }
+        }
+        localStorage.setItem(markerKey, "true");
+      } catch (e) {
+        console.warn("Sem dados antigos para migrar:", e);
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (unsubBanks) { unsubBanks(); unsubBanks = null; }
+      if (unsubBets) { unsubBets(); unsubBets = null; }
+
+      if (!user) {
+        currentUser = null;
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("appContainer").classList.add("hidden");
+        return;
+      }
+
+      currentUser = user;
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appContainer").classList.remove("hidden");
+
+      await migrateLegacyDataIfNeeded(user.uid);
+
+      const userRef = doc(db, "users", user.uid);
+      const userSnap = await getDoc(userRef);
+      if (userSnap.exists()) {
+        userProfile = { plan: "free", promoCode: "", ...userSnap.data() };
+      } else {
+        userProfile = { email: user.email, plan: "free", promoCode: "", createdAt: Date.now() };
+        await setDoc(userRef, userProfile);
+      }
+
+      updatePlanUI();
+
+      banksCol = collection(db, "users", user.uid, "bancas");
+      betsCol = collection(db, "users", user.uid, "apostas");
+
+      // Escutar Bancas do Utilizador
+      unsubBanks = onSnapshot(query(banksCol, orderBy("createdAt", "asc")), (snap) => {
+        const customDefault = snap.docs.find(d => d.id === "default");
+        const defaultBank = customDefault
+          ? { id: "default", ...customDefault.data() }
+          : { id: "default", name: "Banca Principal", initialCapital: 0, goal: 0 };
+
+        banks = [defaultBank];
+        snap.forEach(d => {
+          if (d.id !== "default") banks.push({ id: d.id, ...d.data() });
+        });
+
+        if (!banks.some(b => b.id === currentBankId)) {
+          currentBankId = "default";
+        }
+        renderBankSelect();
+        updateDashboard();
+      });
+
+      // Escutar Apostas do Utilizador
+      unsubBets = onSnapshot(query(betsCol, orderBy("timestamp", "asc")), (snap) => {
+        const statusEl = document.getElementById("syncStatus");
+        statusEl.textContent = "Sincronizado";
+        statusEl.className = "hidden sm:inline-block text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+
+        allBets = [];
+        snap.forEach(d => allBets.push({ id: d.id, ...d.data() }));
+        updateDashboard();
+      }, (err) => {
+        console.error(err);
+        const statusEl = document.getElementById("syncStatus");
+        statusEl.textContent = "Erro de ligação";
+        statusEl.className = "hidden sm:inline-block text-xs px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400";
+      });
+    });
+
+    function isProUser() {
+      return userProfile.plan === "pro";
+    }
+
+    function updatePlanUI() {
+      const badge = document.getElementById("planBadge");
+      const priceLabel = document.getElementById("upgradePriceLabel");
+      const priceValue = document.getElementById("upgradePriceValue");
+      const promoBadge = document.getElementById("upgradePromoBadge");
+
+      if (isProUser()) {
+        badge.textContent = "PRO ★";
+        badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
+      } else {
+        badge.textContent = "FREE • UPGRADE";
+        badge.className = "cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25";
+      }
+
+      if (userProfile.promoCode) {
+        priceLabel.textContent = `Tarifa Exclusiva (${userProfile.promoCode})`;
+        priceValue.innerHTML = `9,99 € <span class="text-xs font-normal text-slate-400">/ mês vitalícios</span>`;
+        promoBadge.classList.remove("hidden");
+      } else {
+        priceLabel.textContent = "Tarifa Oficial";
+        priceValue.innerHTML = `19,99 € <span class="text-xs font-normal text-slate-400">/ mês</span>`;
+        promoBadge.classList.add("hidden");
+      }
+    }
+
+    window.openUpgradeModal = (reason = "") => {
+      if (isProUser()) return;
+      const reasonEl = document.getElementById("upgradeReasonText");
+      reasonEl.textContent = reason || "Desbloqueia bancas ilimitadas, apostas sem limites e estatísticas avançadas.";
+      document.getElementById("upgradeModal").classList.remove("hidden");
+      document.getElementById("upgradeModal").classList.add("flex");
+    };
+
+    window.closeUpgradeModal = () => {
+      document.getElementById("upgradeModal").classList.add("hidden");
+      document.getElementById("upgradeModal").classList.remove("flex");
+    };
+
+    window.requestProAccess = async () => {
+      const btn = document.getElementById("requestProBtn");
+      btn.disabled = true;
+      btn.textContent = "Pedido registado! ✓";
+      if (currentUser) {
+        await setDoc(doc(db, "users", currentUser.uid), { interestedInPro: true, requestedAt: Date.now() }, { merge: true });
+      }
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = "Quero Acesso Pro (Em Breve)";
+        closeUpgradeModal();
+      }, 1500);
+    };
 
     function renderBankSelect() {
       const sel = document.getElementById("bankrollSelect");
@@ -266,13 +520,22 @@
       localStorage.setItem("activeBankId", currentBankId);
       updateDashboard();
     };
-document.getElementById("bankForm").addEventListener("submit", async (e) => {
+
+    document.getElementById("bankForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!currentUser) return;
+
+      const editId = document.getElementById("editBankIdInput").value;
+      if (!editId && !isProUser() && banks.length >= 2) {
+        closeBankModal();
+        openUpgradeModal("O Plano Grátis permite no máximo 2 bancas. Faz upgrade para o Plano Pro para criares bancas ilimitadas!");
+        return;
+      }
+
       const btn = document.getElementById("saveBankBtn");
       btn.disabled = true;
       btn.textContent = "A guardar...";
 
-      const editId = document.getElementById("editBankIdInput").value;
       const goalRaw = document.getElementById("bankGoalInput").value;
       const bankPayload = {
         name: document.getElementById("bankNameInput").value.trim(),
@@ -282,7 +545,7 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
 
       try {
         if (editId) {
-          await setDoc(doc(db, "bancas", editId), { ...bankPayload, createdAt: 0 }, { merge: true });
+          await setDoc(doc(db, "users", currentUser.uid, "bancas", editId), { ...bankPayload, createdAt: 0 }, { merge: true });
         } else {
           const docRef = await addDoc(banksCol, { ...bankPayload, createdAt: Date.now() });
           currentBankId = docRef.id;
@@ -300,10 +563,10 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
 
     window.deleteCurrentBank = async () => {
       const editId = document.getElementById("editBankIdInput").value;
-      if (!editId || editId === "default") return;
+      if (!currentUser || !editId || editId === "default") return;
 
       try {
-        await deleteDoc(doc(db, "bancas", editId));
+        await deleteDoc(doc(db, "users", currentUser.uid, "bancas", editId));
         currentBankId = "default";
         localStorage.setItem("activeBankId", "default");
         closeBankModal();
@@ -311,7 +574,6 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
         alert("Erro ao apagar banca.");
       }
     };
-
     function getCombinations(arr, k) {
       if (k === 1) return arr.map(item => [item]);
       const combos = [];
@@ -401,6 +663,7 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
         combosCount
       };
     }
+
     window.updateLivePreview = () => {
       const data = calculateBetMetrics();
       const totalReturn = data.stake + data.profit;
@@ -493,6 +756,15 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
 
     document.getElementById("betForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!currentUser) return;
+
+      const currentBankBets = allBets.filter(b => (b.bankId || "default") === currentBankId);
+      if (!isProUser() && currentBankBets.length >= 3) {
+        closeModal();
+        openUpgradeModal("O Plano Grátis permite no máximo 3 apostas por banca. Faz upgrade para o Plano Pro para registares apostas ilimitadas!");
+        return;
+      }
+
       const saveBtn = document.getElementById("saveBtn");
       saveBtn.disabled = true;
       saveBtn.textContent = "A guardar...";
@@ -511,10 +783,11 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
     });
 
     window.deleteBet = async (id) => {
-      await deleteDoc(doc(db, "apostas", id));
+      if (!currentUser) return;
+      await deleteDoc(doc(db, "users", currentUser.uid, "apostas", id));
     };
 
-        function updateDashboard() {
+    function updateDashboard() {
       const activeBank = banks.find(b => b.id === currentBankId) || { initialCapital: 0, goal: 0 };
       const initCap = Number(activeBank.initialCapital) || 0;
       const goal = Number(activeBank.goal) || 0;
@@ -601,7 +874,7 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
             }).join("") + `</div>`;
           }
 
-                    return `
+          return `
             <div class="p-4 flex items-start justify-between hover:bg-slate-800/30 transition-colors gap-3">
               <div class="space-y-1 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -664,50 +937,61 @@ document.getElementById("bankForm").addEventListener("submit", async (e) => {
       });
     }
 
-    handleTypeChange();
-  </script>
-
-  <script>
-    function openModal() {
+    window.openModal = () => {
+      const currentBankBets = allBets.filter(b => (b.bankId || "default") === currentBankId);
+      if (!isProUser() && currentBankBets.length >= 3) {
+        openUpgradeModal("O Plano Grátis permite no máximo 3 apostas por banca. Faz upgrade para o Plano Pro para registares apostas ilimitadas!");
+        return;
+      }
       document.getElementById("betModal").classList.remove("hidden");
       document.getElementById("betModal").classList.add("flex");
-    }
-    function closeModal() {
+    };
+
+    window.closeModal = () => {
       document.getElementById("betModal").classList.add("hidden");
       document.getElementById("betModal").classList.remove("flex");
-    }
-    function openNewBankModal() {
-  document.getElementById("bankModalTitle").textContent = "Nova Banca";
-  document.getElementById("editBankIdInput").value = "";
-  document.getElementById("bankForm").reset();
-  document.getElementById("deleteBankBtn").classList.add("hidden");
-  document.getElementById("bankModal").classList.remove("hidden");
-  document.getElementById("bankModal").classList.add("flex");
-}
-function openEditBankModal() {
-  const sel = document.getElementById("bankrollSelect");
-  const id = sel.value;
-  const initText = document.getElementById("initCapDisplay").textContent.replace(" €", "");
-  const goalText = document.getElementById("goalDisplay").textContent;
+    };
 
-  document.getElementById("bankModalTitle").textContent = "Editar Banca";
-  document.getElementById("editBankIdInput").value = id;
-  document.getElementById("bankNameInput").value = sel.options[sel.selectedIndex].text;
-  document.getElementById("bankInitialInput").value = parseFloat(initText) || 0;
-  document.getElementById("bankGoalInput").value = goalText === "Sem objetivo" ? "" : (parseFloat(goalText.replace(" €", "")) || "");
+    window.openNewBankModal = () => {
+      if (!isProUser() && banks.length >= 2) {
+        openUpgradeModal("O Plano Grátis permite no máximo 2 bancas. Faz upgrade para o Plano Pro para criares bancas ilimitadas!");
+        return;
+      }
+      document.getElementById("bankModalTitle").textContent = "Nova Banca";
+      document.getElementById("editBankIdInput").value = "";
+      document.getElementById("bankForm").reset();
+      document.getElementById("deleteBankBtn").classList.add("hidden");
+      document.getElementById("bankModal").classList.remove("hidden");
+      document.getElementById("bankModal").classList.add("flex");
+    };
 
-  const delBtn = document.getElementById("deleteBankBtn");
-  if (id === "default") delBtn.classList.add("hidden");
-  else delBtn.classList.remove("hidden");
+    window.openEditBankModal = () => {
+      const sel = document.getElementById("bankrollSelect");
+      const id = sel.value;
+      const initText = document.getElementById("initCapDisplay").textContent.replace(" €", "");
+      const goalText = document.getElementById("goalDisplay").textContent;
 
-  document.getElementById("bankModal").classList.remove("hidden");
-  document.getElementById("bankModal").classList.add("flex");
-}
+      document.getElementById("bankModalTitle").textContent = "Editar Banca";
+      document.getElementById("editBankIdInput").value = id;
+      document.getElementById("bankNameInput").value = sel.options[sel.selectedIndex].text;
+      document.getElementById("bankInitialInput").value = parseFloat(initText) || 0;
+      document.getElementById("bankGoalInput").value = goalText === "Sem objetivo" ? "" : (parseFloat(goalText.replace(" €", "")) || "");
 
-    function closeBankModal() {
-document.getElementById("bankModal").classList.add("hidden");
+      const delBtn = document.getElementById("deleteBankBtn");
+      if (id === "default") delBtn.classList.add("hidden");
+      else delBtn.classList.remove("hidden");
+
+      document.getElementById("bankModal").classList.remove("hidden");
+      document.getElementById("bankModal").classList.add("flex");
+    };
+
+    window.closeBankModal = () => {
+      document.getElementById("bankModal").classList.add("hidden");
       document.getElementById("bankModal").classList.remove("flex");
-    }
+    };
+
+    handleTypeChange();
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
