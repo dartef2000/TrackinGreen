@@ -84,22 +84,75 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
           <p class="text-xs text-slate-400">Banca Atual</p>
           <p id="currentBankDisplay" class="text-lg font-bold mt-1">0.00 €</p>
         </div>
-        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+
+        <!-- Lucro Líquido (Bloqueado no Free) -->
+        <div onclick="if(!isProUser()) openUpgradeModal('O cálculo automático de Lucro Líquido é exclusivo do Plano Pro.')" class="relative bg-slate-900 border border-slate-800 p-3.5 rounded-xl overflow-hidden group">
           <p class="text-xs text-slate-400">Lucro Líquido</p>
           <p id="totalProfit" class="text-lg font-bold mt-1">0.00 €</p>
+          <div id="lockProfitOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-[3px] flex flex-col items-center justify-center cursor-pointer hover:bg-slate-950/65 transition-all">
+            <span class="text-xs font-bold text-amber-300 flex items-center gap-1">🔒 PRO</span>
+            <span class="text-[10px] text-slate-400">Desbloquear</span>
+          </div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+
+        <!-- ROI / Acerto (Bloqueado no Free) -->
+        <div onclick="if(!isProUser()) openUpgradeModal('As métricas de ROI e Taxa de Acerto são exclusivas do Plano Pro.')" class="relative bg-slate-900 border border-slate-800 p-3.5 rounded-xl overflow-hidden group">
           <p class="text-xs text-slate-400">ROI / Acerto</p>
           <p id="roiWinDisplay" class="text-lg font-bold mt-1">0% / 0%</p>
+          <div id="lockRoiOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-[3px] flex flex-col items-center justify-center cursor-pointer hover:bg-slate-950/65 transition-all">
+            <span class="text-xs font-bold text-amber-300 flex items-center gap-1">🔒 PRO</span>
+            <span class="text-[10px] text-slate-400">Desbloquear</span>
+          </div>
         </div>
+
         <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
           <p class="text-xs text-slate-400">Total Apostado</p>
           <p id="totalStaked" class="text-lg font-bold mt-1">0.00 €</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl h-64">
+        <canvas id="profitChart"></canvas>
+      </div>
+
+      <!-- Secção Análise Avançada (Exclusiva PRO) -->
+      <div class="relative bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-slate-100">Análise Avançada</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">PRO</span>
+          </div>
+          <button type="button" id="copyTelegramBtn" onclick="copyTelegramReport()" class="text-xs bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition-colors">
+            <span>✈️</span> Copiar Resumo Telegram
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-2">
+            <p class="text-xs font-semibold text-slate-400 uppercase">Desempenho por Casa</p>
+            <div id="bookieStatsList" class="space-y-1.5 text-xs">
+              <p class="text-slate-500">Sem dados suficientes.</p>
+            </div>
+          </div>
+          <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-2">
+            <p class="text-xs font-semibold text-slate-400 uppercase">Desempenho por Tipo</p>
+            <div id="typeStatsList" class="space-y-1.5 text-xs">
+              <p class="text-slate-500">Sem dados suficientes.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloqueio Visual para Utilizadores Free -->
+        <div id="lockAdvancedOverlay" onclick="openUpgradeModal('A Análise por Casa, por Tipo de Aposta e o Resumo para Telegram são exclusivos do Plano Pro.')" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-[4px] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-slate-950/75 transition-all z-10">
+          <span class="text-2xl mb-1">🔒</span>
+          <p class="text-sm font-bold text-white">Métricas Avançadas Exclusivas PRO</p>
+          <p class="text-xs text-slate-400 max-w-xs mt-1">Vê em que casa tens mais lucro, analisa Simples vs. Múltiplas e exporta relatórios para Telegram.</p>
+          <span class="mt-3 text-xs font-bold bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl">Desbloquear Plano Pro</span>
         </div>
       </div>
 
@@ -422,9 +475,10 @@
       });
     });
 
-    function isProUser() {
+        function isProUser() {
       return userProfile.plan === "pro";
     }
+    window.isProUser = isProUser;
 
     function updatePlanUI() {
       const badge = document.getElementById("planBadge");
@@ -449,6 +503,11 @@
         priceValue.innerHTML = `19,99 € <span class="text-xs font-normal text-slate-400">/ mês</span>`;
         promoBadge.classList.add("hidden");
       }
+
+      const isPro = isProUser();
+      document.getElementById("lockProfitOverlay").classList.toggle("hidden", isPro);
+      document.getElementById("lockRoiOverlay").classList.toggle("hidden", isPro);
+      document.getElementById("lockAdvancedOverlay").classList.toggle("hidden", isPro);
     }
 
     window.openUpgradeModal = (reason = "") => {
@@ -869,8 +928,92 @@
         }).join("");
       }
 
+            updateProAnalytics(bets, activeBank.name || "Banca Principal", initCap, currentBank, totalProfit, roi, winRate);
       renderChart(labels, cumulativeData, totalProfit >= 0);
     }
+
+    let lastTelegramSummary = "";
+
+    function updateProAnalytics(bets, bankName, initCap, currentBank, totalProfit, roi, winRate) {
+      const bookieMap = {};
+      const typeMap = {};
+
+      bets.forEach(bet => {
+        const bName = bet.bookie || "Outra";
+        if (!bookieMap[bName]) bookieMap[bName] = { profit: 0, staked: 0, count: 0, won: 0 };
+        bookieMap[bName].profit += bet.profit;
+        bookieMap[bName].count++;
+        if (bet.result !== "void") {
+          bookieMap[bName].staked += bet.stake;
+          if (bet.profit > 0 || bet.result === "won") bookieMap[bName].won++;
+        }
+
+        const tName = bet.type && bet.type.startsWith("Combinada") ? "Combinada"
+                    : bet.type && bet.type.startsWith("Múltipla") ? "Múltipla"
+                    : "Simples";
+        if (!typeMap[tName]) typeMap[tName] = { profit: 0, staked: 0, count: 0, won: 0 };
+        typeMap[tName].profit += bet.profit;
+        typeMap[tName].count++;
+        if (bet.result !== "void") {
+          typeMap[tName].staked += bet.stake;
+          if (bet.profit > 0 || bet.result === "won") typeMap[tName].won++;
+        }
+      });
+
+      const renderBreakdown = (mapObj, containerId) => {
+        const el = document.getElementById(containerId);
+        const entries = Object.entries(mapObj).sort((a, b) => b[1].profit - a[1].profit);
+        if (entries.length === 0) {
+          el.innerHTML = `<p class="text-slate-500">Sem apostas registadas nesta banca.</p>`;
+          return;
+        }
+        el.innerHTML = entries.map(([label, stats]) => {
+          const itemRoi = stats.staked > 0 ? (stats.profit / stats.staked) * 100 : 0;
+          const pColor = stats.profit > 0 ? "text-emerald-400" : stats.profit < 0 ? "text-rose-400" : "text-slate-300";
+          return `
+            <div class="flex items-center justify-between bg-slate-900/90 px-2.5 py-2 rounded-lg border border-slate-800/70">
+              <div>
+                <span class="font-semibold text-slate-200">${label}</span>
+                <span class="text-[11px] text-slate-500 ml-1.5">(${stats.count} ap. • ROI ${itemRoi.toFixed(1)}%)</span>
+              </div>
+              <span class="font-bold ${pColor}">${stats.profit >= 0 ? "+" : ""}${stats.profit.toFixed(2)} €</span>
+            </div>
+          `;
+        }).join("");
+      };
+
+      renderBreakdown(bookieMap, "bookieStatsList");
+      renderBreakdown(typeMap, "typeStatsList");
+
+      const sign = totalProfit >= 0 ? "+" : "";
+      const trendIcon = totalProfit > 0 ? "🟢" : totalProfit < 0 ? "🔴" : "⚪";
+      lastTelegramSummary = [
+        `📊 *RESUMO DA BANCA: ${bankName.toUpperCase()}*`,
+        ``,
+        `💰 Banca Inicial: ${initCap.toFixed(2)} €`,
+        `🏦 Banca Atual: ${currentBank.toFixed(2)} €`,
+        `${trendIcon} Lucro Líquido: *${sign}${totalProfit.toFixed(2)} €*`,
+        `📈 ROI: *${roi.toFixed(1)}%* | 🎯 Acerto: *${winRate.toFixed(0)}%*`,
+        `📝 Total de Entradas: ${bets.length}`
+      ].join("\n");
+    }
+
+    window.copyTelegramReport = async () => {
+      if (!isProUser()) {
+        openUpgradeModal("A exportação de relatórios para Telegram é exclusiva do Plano Pro.");
+        return;
+      }
+      if (!lastTelegramSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastTelegramSummary);
+        const btn = document.getElementById("copyTelegramBtn");
+        const orig = btn.innerHTML;
+        btn.innerHTML = `<span>✅</span> Copiado para Telegram!`;
+        setTimeout(() => { btn.innerHTML = orig; }, 2000);
+      } catch (e) {
+        alert("Não foi possível copiar automaticamente.");
+      }
+    };
 
     function renderChart(labels, data, isPositive) {
       const ctx = document.getElementById("profitChart").getContext("2d");
