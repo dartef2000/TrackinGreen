@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - Apostas Desportivas</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bancas">
+  <link rel="manifest" href="manifest.json">
+  <script>
+    document.write('<scr'+'ipt src="https://cdn.' + 'tailwindcss.com"></scr'+'ipt>');
+    document.write('<scr'+'ipt src="https://cdn.' + 'jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
+    <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-10 flex justify-between items-center gap-2">
+    <div class="flex items-center gap-1.5 flex-1 min-w-0">
+      <select id="bankrollSelect" onchange="switchBankroll()" class="bg-slate-800 text-sm font-bold rounded-lg px-2.5 py-1.5 border border-slate-700 truncate max-w-[160px] sm:max-w-xs"></select>
+      <button onclick="openEditBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1.5 rounded-lg border border-slate-700 shrink-0" title="Editar ou apagar banca">⚙️</button>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
+      <span id="syncStatus" class="text-xs px-2 py-1 rounded-full bg-slate-800 text-slate-400">A ligar...</span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-4 space-y-5">
+    <div id="statusBanner" class="p-4 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-slate-400 uppercase font-semibold">Estado da Banca</p>
+        <h2 id="statusMessage" class="text-base font-bold mt-1">Tudo a zeros! A banca está intacta, agora é ter paciência e esperar pela entrada certa.</h2>
+      </div>
+      <span id="statusIcon" class="text-2xl">⚪</span>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-2">
+      <div class="flex justify-between text-xs text-slate-400">
+        <span>Capital Inicial: <strong id="initCapDisplay" class="text-slate-200">0.00 €</strong></span>
+        <span>Objetivo: <strong id="goalDisplay" class="text-emerald-400">0.00 €</strong></span>
+      </div>
+      <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+        <div id="goalBar" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+        <p class="text-xs text-slate-400">Banca Atual</p>
+        <p id="currentBankDisplay" class="text-lg font-bold mt-1">0.00 €</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+        <p class="text-xs text-slate-400">Lucro Líquido</p>
+        <p id="totalProfit" class="text-lg font-bold mt-1">0.00 €</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+        <p class="text-xs text-slate-400">ROI / Acerto</p>
+        <p id="roiWinDisplay" class="text-lg font-bold mt-1">0% / 0%</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+        <p class="text-xs text-slate-400">Total Apostado</p>
+        <p id="totalStaked" class="text-lg font-bold mt-1">0.00 €</p>
+      </div>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl h-64">
+      <canvas id="profitChart"></canvas>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex justify-between">
+        <h3 class="text-sm font-semibold">Histórico</h3>
+        <span id="betCount" class="text-xs text-slate-400">0 apostas</span>
+      </div>
+      <div id="betsList" class="divide-y divide-slate-800"></div>
+    </div>
+  </main>
+
+  <button onclick="openModal()" class="fixed bottom-16 right-6 w-14 h-14 bg-emerald-500 text-slate-950 rounded-full text-3xl font-bold shadow-lg">+</button>
+   
+  <!-- Modal Gerir / Nova Banca -->
+  <div id="bankModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 id="bankModalTitle" class="text-lg font-bold">Nova Banca</h3>
+        <button onclick="closeBankModal()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+      </div>
+      <form id="bankForm" class="space-y-4">
+        <input type="hidden" id="editBankIdInput" value="">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nome da Banca</label>
+          <input type="text" id="bankNameInput" required placeholder="Ex: Banca Principal / Alavancagem" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Capital Inicial (€)</label>
+            <input type="number" id="bankInitialInput" step="0.01" min="0" required placeholder="100.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Objetivo (€) <span class="text-slate-500">(Opcional)</span></label>
+            <input type="number" id="bankGoalInput" step="0.01" min="0" placeholder="Sem objetivo" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="deleteBankBtn" onclick="deleteCurrentBank()" class="hidden bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 font-semibold px-4 py-3 rounded-xl text-sm">Apagar</button>
+          <button type="submit" id="saveBankBtn" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-3 rounded-xl">Guardar Banca</button>
+        </div>
+      </form>
+    </div>
+  </div>
+ 
+  <!-- Modal Nova Aposta -->
+  <div id="betModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold">Nova Aposta</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+      </div>
+      <form id="betForm" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Casa de Apostas</label>
+            <select id="bookieInput" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+              <option value="Betclic">Betclic</option>
+              <option value="Betano">Betano</option>
+              <option value="Solverde.pt">Solverde.pt</option>
+              <option value="Placard.pt">Placard.pt</option>
+              <option value="Bwin">Bwin</option>
+              <option value="ESC Online">ESC Online</option>
+              <option value="Casino Portugal">Casino Portugal</option>
+              <option value="Lebull">Lebull</option>
+              <option value="GoldenPark">GoldenPark</option>
+              <option value="Retabet">Retabet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tipo de Aposta</label>
+            <select id="betTypeInput" onchange="handleTypeChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500 font-medium text-emerald-400">
+              <option value="simples">Simples (1 evento)</option>
+              <option value="combinada">Combinada (até 30)</option>
+              <option value="2/3">Múltipla 2/3</option>
+              <option value="2/4">Múltipla 2/4</option>
+              <option value="3/4">Múltipla 3/4</option>
+              <option value="2/5">Múltipla 2/5</option>
+              <option value="3/5">Múltipla 3/5</option>
+              <option value="4/5">Múltipla 4/5</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="simpleSection" class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Evento / Descrição</label>
+            <input type="text" id="simpleEventInput" placeholder="Ex: Benfica vs Porto - Mais de 2.5 golos" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Odd</label>
+              <input type="number" id="simpleOddInput" step="0.01" min="1.01" placeholder="1.85" oninput="updateLivePreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Resultado</label>
+              <select id="simpleResultInput" onchange="updateLivePreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                <option value="won">Ganha (Green)</option>
+                <option value="lost">Perdida (Red)</option>
+                <option value="void">Anulada (Odd 1.00)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="multiSection" class="hidden space-y-3">
+          <div class="flex justify-between items-center">
+            <label class="block text-xs text-slate-400 font-semibold uppercase">Seleções (<span id="legCounter">2</span>/30)</label>
+            <button type="button" id="addLegBtn" onclick="addLegRow()" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2.5 py-1 rounded-lg">+ Adicionar Jogo</button>
+          </div>
+          <div id="legsContainer" class="space-y-2.5"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Valor Apostado (€)</label>
+            <input type="number" id="stakeInput" step="0.01" min="0.1" required placeholder="10.00" oninput="updateLivePreview()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+            <p id="stakeHelper" class="text-[11px] text-slate-500 mt-1 hidden"></p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between text-xs">
+            <div><span class="text-slate-400 block">Retorno:</span><span id="previewReturn" class="font-bold text-sm">0.00 €</span></div>
+            <div class="text-right"><span class="text-slate-400 block">Lucro Líquido:</span><span id="previewProfit" class="font-bold text-sm">0.00 €</span></div>
+          </div>
+        </div>
+
+        <button type="submit" id="saveBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-3 rounded-xl">Guardar Aposta</button>
+      </form>
+    </div>
+  </div>
+    <script type="module">
+    const host = ["https://www", "gstatic", "com"].join(".");
+    const pasta = ["", "firebasejs", "10.8.0", ""].join("/");
+    const cdn = host + pasta;
+
+    const { initializeApp } = await import(cdn + "firebase-app.js");
+    const { getFirestore, collection, addDoc, setDoc, onSnapshot, query, orderBy, deleteDoc, doc } = await import(cdn + "firebase-firestore.js");
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAqGHCBLbXM9Kt-DB65ocb3FDXCPDL-YT4",
+      authDomain: ["dashboard-apostas-cd4f2", "firebaseapp", "com"].join("."),
+      projectId: "dashboard-apostas-cd4f2",
+      storageBucket: ["dashboard-apostas-cd4f2", "firebasestorage", "app"].join("."),
+      messagingSenderId: "928334822064",
+      appId: "1:928334822064:web:d7691d05d17b1017fd5975"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const banksCol = collection(db, "bancas");
+    const betsCol = collection(db, "apostas");
+
+    let banks = [];
+    let currentBankId = localStorage.getItem("activeBankId") || "default";
+    let allBets = [];
+    let chartInstance = null;
+
+    // Escutar Bancas
+    onSnapshot(query(banksCol, orderBy("createdAt", "asc")), (snap) => {
+  const customDefault = snap.docs.find(d => d.id === "default");
+  const defaultBank = customDefault 
+    ? { id: "default", ...customDefault.data() } 
+    : { id: "default", name: "Banca Principal", initialCapital: 0, goal: 0 };
+
+  banks = [defaultBank];
+  snap.forEach(d => {
+    if (d.id !== "default") banks.push({ id: d.id, ...d.data() });
+  });
+
+  if (!banks.some(b => b.id === currentBankId)) {
+    currentBankId = "default";
+  }
+  renderBankSelect();
+  updateDashboard();
+});
+
+    // Escutar Apostas
+    onSnapshot(query(betsCol, orderBy("timestamp", "asc")), (snap) => {
+      const statusEl = document.getElementById("syncStatus");
+      statusEl.textContent = "Sincronizado";
+      statusEl.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+
+      allBets = [];
+      snap.forEach(d => allBets.push({ id: d.id, ...d.data() }));
+      updateDashboard();
+    }, (err) => {
+      console.error(err);
+      const statusEl = document.getElementById("syncStatus");
+      statusEl.textContent = "Erro de ligação";
+      statusEl.className = "text-xs px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400";
+    });
+
+    function renderBankSelect() {
+      const sel = document.getElementById("bankrollSelect");
+      sel.innerHTML = banks.map(b => `<option value="${b.id}" ${b.id === currentBankId ? "selected" : ""}>${b.name}</option>`).join("");
+    }
+
+    window.switchBankroll = () => {
+      currentBankId = document.getElementById("bankrollSelect").value;
+      localStorage.setItem("activeBankId", currentBankId);
+      updateDashboard();
+    };
+document.getElementById("bankForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveBankBtn");
+      btn.disabled = true;
+      btn.textContent = "A guardar...";
+
+      const editId = document.getElementById("editBankIdInput").value;
+      const goalRaw = document.getElementById("bankGoalInput").value;
+      const bankPayload = {
+        name: document.getElementById("bankNameInput").value.trim(),
+        initialCapital: parseFloat(document.getElementById("bankInitialInput").value) || 0,
+        goal: goalRaw === "" ? 0 : (parseFloat(goalRaw) || 0)
+      };
+
+      try {
+        if (editId) {
+          await setDoc(doc(db, "bancas", editId), { ...bankPayload, createdAt: 0 }, { merge: true });
+        } else {
+          const docRef = await addDoc(banksCol, { ...bankPayload, createdAt: Date.now() });
+          currentBankId = docRef.id;
+          localStorage.setItem("activeBankId", currentBankId);
+        }
+        document.getElementById("bankForm").reset();
+        closeBankModal();
+      } catch (err) {
+        alert("Erro ao guardar: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar Banca";
+      }
+    });
+
+    window.deleteCurrentBank = async () => {
+      const editId = document.getElementById("editBankIdInput").value;
+      if (!editId || editId === "default") return;
+
+      try {
+        await deleteDoc(doc(db, "bancas", editId));
+        currentBankId = "default";
+        localStorage.setItem("activeBankId", "default");
+        closeBankModal();
+      } catch (err) {
+        alert("Erro ao apagar banca.");
+      }
+    };
+
+    function getCombinations(arr, k) {
+      if (k === 1) return arr.map(item => [item]);
+      const combos = [];
+      arr.forEach((current, index) => {
+        const smallerCombos = getCombinations(arr.slice(index + 1), k - 1);
+        smallerCombos.forEach(smaller => combos.push([current, ...smaller]));
+      });
+      return combos;
+    }
+
+    function calculateBetMetrics() {
+      const bookie = document.getElementById("bookieInput").value;
+      const type = document.getElementById("betTypeInput").value;
+      const totalStake = parseFloat(document.getElementById("stakeInput").value) || 0;
+
+      if (type === "simples") {
+        const eventName = document.getElementById("simpleEventInput").value.trim();
+        const odd = parseFloat(document.getElementById("simpleOddInput").value) || 0;
+        const status = document.getElementById("simpleResultInput").value;
+
+        let totalReturn = 0;
+        if (status === "won") totalReturn = totalStake * odd;
+        else if (status === "void") totalReturn = totalStake;
+
+        return {
+          bankId: currentBankId,
+          bookie,
+          type: "Simples",
+          event: eventName,
+          stake: totalStake,
+          odd,
+          result: status,
+          profit: Number((totalReturn - totalStake).toFixed(2)),
+          legs: [],
+          combosCount: 1
+        };
+      }
+
+      const legRows = document.querySelectorAll(".leg-row");
+      const legs = [];
+      legRows.forEach(row => {
+        legs.push({
+          name: row.querySelector(".leg-name").value.trim(),
+          odd: parseFloat(row.querySelector(".leg-odd").value) || 0,
+          status: row.querySelector(".leg-status").value
+        });
+      });
+
+      const k = type === "combinada" ? legs.length : parseInt(type.split("/")[0], 10);
+      const combos = getCombinations(legs, k);
+      const combosCount = combos.length || 1;
+      const stakePerCombo = totalStake / combosCount;
+
+      let totalReturn = 0;
+      let totalEffectiveOdd = 0;
+
+      combos.forEach(combo => {
+        let comboOdd = 1;
+        let isLost = false;
+        combo.forEach(leg => {
+          if (leg.status === "lost") isLost = true;
+          else if (leg.status === "won") comboOdd *= leg.odd;
+        });
+        if (!isLost) totalReturn += stakePerCombo * comboOdd;
+        totalEffectiveOdd += combo.reduce((acc, l) => acc * (l.odd || 1), 1);
+      });
+
+      const profit = totalReturn - totalStake;
+      let overallResult = "lost";
+      if (profit > 0.001) overallResult = "won";
+      else if (Math.abs(profit) <= 0.001 && totalStake > 0) overallResult = "void";
+
+      const displayType = type === "combinada" ? `Combinada (${legs.length} jogos)` : `Múltipla ${type}`;
+      const summaryTitle = legs.map(l => l.name || "Jogo").join(" + ");
+      const avgOdd = type === "combinada" ? legs.reduce((acc, l) => acc * (l.odd || 1), 1) : (totalEffectiveOdd / combosCount);
+
+      return {
+        bankId: currentBankId,
+        bookie,
+        type: displayType,
+        event: summaryTitle,
+        stake: totalStake,
+        odd: Number(avgOdd.toFixed(2)),
+        result: overallResult,
+        profit: Number(profit.toFixed(2)),
+        legs,
+        combosCount
+      };
+    }
+    window.updateLivePreview = () => {
+      const data = calculateBetMetrics();
+      const totalReturn = data.stake + data.profit;
+      document.getElementById("previewReturn").textContent = `${totalReturn.toFixed(2)} €`;
+      
+      const profitEl = document.getElementById("previewProfit");
+      profitEl.textContent = `${data.profit > 0 ? "+" : ""}${data.profit.toFixed(2)} €`;
+      profitEl.className = `font-bold text-sm ${data.profit > 0 ? "text-emerald-400" : data.profit < 0 ? "text-rose-400" : "text-slate-200"}`;
+
+      const helperEl = document.getElementById("stakeHelper");
+      if (data.combosCount > 1 && data.stake > 0) {
+        helperEl.textContent = `Dividido em ${data.combosCount} combinações de ${(data.stake / data.combosCount).toFixed(2)} € cada.`;
+        helperEl.classList.remove("hidden");
+      } else {
+        helperEl.classList.add("hidden");
+      }
+    };
+
+    window.addLegRow = (canRemove = true) => {
+      const container = document.getElementById("legsContainer");
+      if (container.children.length >= 30) {
+        alert("Limite máximo de 30 seleções atingido.");
+        return;
+      }
+      const index = container.children.length + 1;
+      const div = document.createElement("div");
+      div.className = "leg-row bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-2";
+      div.innerHTML = `
+        <div class="flex justify-between items-center gap-2">
+          <input type="text" required placeholder="Jogo ${index}" class="leg-name w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+          ${canRemove ? `<button type="button" onclick="removeLegRow(this)" class="text-slate-500 hover:text-rose-400 text-sm px-1">✕</button>` : ""}
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" step="0.01" min="1.01" required placeholder="Odd" oninput="updateLivePreview()" class="leg-odd w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+          <select onchange="updateLivePreview()" class="leg-status w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+            <option value="won">Ganha (Green)</option>
+            <option value="lost">Perdida (Red)</option>
+            <option value="void">Anulada (1.00)</option>
+          </select>
+        </div>
+      `;
+      container.appendChild(div);
+      updateLegCounter();
+      updateLivePreview();
+    };
+
+    window.removeLegRow = (btn) => {
+      btn.closest(".leg-row").remove();
+      updateLegCounter();
+      updateLivePreview();
+    };
+
+    function updateLegCounter() {
+      const count = document.getElementById("legsContainer").children.length;
+      const el = document.getElementById("legCounter");
+      if (el) el.textContent = count;
+    }
+
+    window.handleTypeChange = () => {
+      const type = document.getElementById("betTypeInput").value;
+      const simpleSec = document.getElementById("simpleSection");
+      const multiSec = document.getElementById("multiSection");
+      const container = document.getElementById("legsContainer");
+      const addBtn = document.getElementById("addLegBtn");
+      const simpleInputs = simpleSec.querySelectorAll("input");
+
+      if (type === "simples") {
+        simpleSec.classList.remove("hidden");
+        multiSec.classList.add("hidden");
+        simpleInputs.forEach(inp => inp.required = true);
+        container.innerHTML = "";
+      } else {
+        simpleSec.classList.add("hidden");
+        multiSec.classList.remove("hidden");
+        simpleInputs.forEach(inp => inp.required = false);
+        container.innerHTML = "";
+
+        if (type === "combinada") {
+          addBtn.classList.remove("hidden");
+          addLegRow(false);
+          addLegRow(false);
+        } else {
+          addBtn.classList.add("hidden");
+          const totalLegs = parseInt(type.split("/")[1], 10);
+          for (let i = 0; i < totalLegs; i++) addLegRow(false);
+        }
+      }
+      updateLivePreview();
+    };
+
+    document.getElementById("betForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "A guardar...";
+
+      try {
+        await addDoc(betsCol, { ...calculateBetMetrics(), timestamp: Date.now() });
+        document.getElementById("betForm").reset();
+        handleTypeChange();
+        closeModal();
+      } catch (err) {
+        alert("Erro ao guardar aposta.");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Guardar Aposta";
+      }
+    });
+
+    window.deleteBet = async (id) => {
+      await deleteDoc(doc(db, "apostas", id));
+    };
+
+        function updateDashboard() {
+      const activeBank = banks.find(b => b.id === currentBankId) || { initialCapital: 0, goal: 0 };
+      const initCap = Number(activeBank.initialCapital) || 0;
+      const goal = Number(activeBank.goal) || 0;
+
+      const bets = allBets.filter(b => (b.bankId || "default") === currentBankId);
+
+      let totalProfit = 0;
+      let totalStaked = 0;
+      let wonCount = 0;
+      let validBetsCount = 0;
+
+      const labels = new Array(1).fill("Início");
+      const cumulativeData = new Array(1).fill(initCap);
+
+      bets.forEach((bet, index) => {
+        totalProfit += bet.profit;
+        if (bet.result !== "void") {
+          totalStaked += bet.stake;
+          validBetsCount++;
+          if (bet.profit > 0 || bet.result === "won") wonCount++;
+        }
+        labels.push(`#${index + 1}`);
+        cumulativeData.push(Number((initCap + totalProfit).toFixed(2)));
+      });
+
+      const currentBank = initCap + totalProfit;
+      const roi = totalStaked > 0 ? (totalProfit / totalStaked) * 100 : 0;
+      const winRate = validBetsCount > 0 ? (wonCount / validBetsCount) * 100 : 0;
+
+      document.getElementById("initCapDisplay").textContent = `${initCap.toFixed(2)} €`;
+      document.getElementById("goalDisplay").textContent = goal > 0 ? `${goal.toFixed(2)} €` : "Sem objetivo";
+      document.getElementById("currentBankDisplay").textContent = `${currentBank.toFixed(2)} €`;
+
+      const pct = goal > 0 ? Math.min(100, Math.max(0, (currentBank / goal) * 100)) : 0;
+      document.getElementById("goalBar").style.width = `${pct}%`;
+
+      const profitEl = document.getElementById("totalProfit");
+      profitEl.textContent = `${totalProfit >= 0 ? "+" : ""}${totalProfit.toFixed(2)} €`;
+      profitEl.className = `text-lg font-bold mt-1 ${totalProfit > 0 ? "text-emerald-400" : totalProfit < 0 ? "text-rose-400" : "text-slate-200"}`;
+
+      document.getElementById("roiWinDisplay").textContent = `${roi.toFixed(1)}% / ${winRate.toFixed(0)}%`;
+      document.getElementById("totalStaked").textContent = `${totalStaked.toFixed(2)} €`;
+      document.getElementById("betCount").textContent = `${bets.length} aposta(s)`;
+
+      const banner = document.getElementById("statusBanner");
+      const msg = document.getElementById("statusMessage");
+      const icon = document.getElementById("statusIcon");
+
+      if (totalProfit > 0.001) {
+        banner.className = "p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between";
+        msg.textContent = "Parabéns! Agora é manter o ritmo, gerir bem a banca e não deixar a euforia mandar.";
+        msg.className = "text-base font-bold mt-1 text-emerald-400";
+        icon.textContent = "🟢";
+      } else if (totalProfit < -0.001) {
+        banner.className = "p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex items-center justify-between";
+        msg.textContent = "Faz parte! Não desanimes nem mudes o teu ritmo, que rapidamente dás a volta por cima. Força!";
+        msg.className = "text-base font-bold mt-1 text-rose-400";
+        icon.textContent = "🔴";
+      } else {
+        banner.className = "p-4 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-between";
+        msg.textContent = "Tudo a zeros! A banca está intacta, agora é ter paciência e esperar pela entrada certa.";
+        msg.className = "text-base font-bold mt-1 text-slate-200";
+        icon.textContent = "⚪";
+      }
+
+      const listEl = document.getElementById("betsList");
+      if (bets.length === 0) {
+        listEl.innerHTML = `<p class="p-6 text-center text-sm text-slate-500">Carrega no botão "+" para registar a tua primeira aposta nesta banca.</p>`;
+      } else {
+        listEl.innerHTML = [...bets].reverse().map(bet => {
+          const isPositive = bet.profit > 0.001;
+          const isNegative = bet.profit < -0.001;
+          const badgeColor = isPositive ? "bg-emerald-500/10 text-emerald-400" : isNegative ? "bg-rose-500/10 text-rose-400" : "bg-slate-800 text-slate-400";
+          const statusLabel = isPositive ? "Ganha" : isNegative ? "Perdida" : "Anulada / Empate";
+          const betTypeTag = bet.type || "Simples";
+          const bookieTag = bet.bookie ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">${bet.bookie}</span>` : "";
+
+          let legsHtml = "";
+          if (bet.legs && bet.legs.length > 0) {
+            legsHtml = `<div class="mt-2 pl-2.5 border-l-2 border-slate-800 space-y-1">` + bet.legs.map(s => {
+              const sColor = s.status === "won" ? "text-emerald-400" : s.status === "lost" ? "text-rose-400" : "text-slate-400";
+              const sIcon = s.status === "won" ? "✓" : s.status === "lost" ? "✕" : "↺";
+              return `<div class="text-xs text-slate-400 flex justify-between gap-2"><span><span class="${sColor} font-bold mr-1">${sIcon}</span>${s.name}</span><span class="text-slate-500">@${Number(s.odd).toFixed(2)}</span></div>`;
+            }).join("") + `</div>`;
+          }
+
+                    return `
+            <div class="p-4 flex items-start justify-between hover:bg-slate-800/30 transition-colors gap-3">
+              <div class="space-y-1 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${bookieTag}
+                  <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${betTypeTag}</span>
+                  <p class="font-medium text-sm text-slate-100">${bet.event}</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-400 flex-wrap">
+                  <span>Apostado: ${bet.stake.toFixed(2)}€</span>
+                  <span>•</span>
+                  <span>Odd ${bet.type && bet.type.startsWith("Múltipla") ? "Média" : "Total"}: ${bet.odd.toFixed(2)}</span>
+                  <span class="px-2 py-0.5 rounded-md font-medium ${badgeColor}">${statusLabel}</span>
+                </div>
+                ${legsHtml}
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="font-bold text-sm ${bet.profit > 0 ? "text-emerald-400" : bet.profit < 0 ? "text-rose-400" : "text-slate-400"}">
+                  ${bet.profit > 0 ? "+" : ""}${bet.profit.toFixed(2)} €
+                </span>
+                <button onclick="deleteBet('${bet.id}')" class="text-slate-600 hover:text-rose-400 text-xs p-1" title="Apagar">✕</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderChart(labels, cumulativeData, totalProfit >= 0);
+    }
+
+    function renderChart(labels, data, isPositive) {
+      const ctx = document.getElementById("profitChart").getContext("2d");
+      const lineColor = isPositive ? "#10b981" : "#f43f5e";
+
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Banca (€)",
+            data,
+            borderColor: lineColor,
+            backgroundColor: isPositive ? "rgba(16, 185, 129, 0.1)" : "rgba(244, 63, 94, 0.1)",
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: "#1e293b" }, ticks: { color: "#94a3b8" } },
+            y: { grid: { color: "#1e293b" }, ticks: { color: "#94a3b8" } }
+          }
+        }
+      });
+    }
+
+    handleTypeChange();
+  </script>
+
+  <script>
+    function openModal() {
+      document.getElementById("betModal").classList.remove("hidden");
+      document.getElementById("betModal").classList.add("flex");
+    }
+    function closeModal() {
+      document.getElementById("betModal").classList.add("hidden");
+      document.getElementById("betModal").classList.remove("flex");
+    }
+    function openNewBankModal() {
+  document.getElementById("bankModalTitle").textContent = "Nova Banca";
+  document.getElementById("editBankIdInput").value = "";
+  document.getElementById("bankForm").reset();
+  document.getElementById("deleteBankBtn").classList.add("hidden");
+  document.getElementById("bankModal").classList.remove("hidden");
+  document.getElementById("bankModal").classList.add("flex");
+}
+function openEditBankModal() {
+  const sel = document.getElementById("bankrollSelect");
+  const id = sel.value;
+  const initText = document.getElementById("initCapDisplay").textContent.replace(" €", "");
+  const goalText = document.getElementById("goalDisplay").textContent;
+
+  document.getElementById("bankModalTitle").textContent = "Editar Banca";
+  document.getElementById("editBankIdInput").value = id;
+  document.getElementById("bankNameInput").value = sel.options[sel.selectedIndex].text;
+  document.getElementById("bankInitialInput").value = parseFloat(initText) || 0;
+  document.getElementById("bankGoalInput").value = goalText === "Sem objetivo" ? "" : (parseFloat(goalText.replace(" €", "")) || "");
+
+  const delBtn = document.getElementById("deleteBankBtn");
+  if (id === "default") delBtn.classList.add("hidden");
+  else delBtn.classList.remove("hidden");
+
+  document.getElementById("bankModal").classList.remove("hidden");
+  document.getElementById("bankModal").classList.add("flex");
+}
+
+    function closeBankModal() {
+document.getElementById("bankModal").classList.add("hidden");
+      document.getElementById("bankModal").classList.remove("flex");
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
