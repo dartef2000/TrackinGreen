@@ -53,19 +53,23 @@
 
   <!-- Aplicação Principal (Oculta até fazer login) -->
   <div id="appContainer" class="hidden">
-    <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-10 flex justify-between items-center gap-2">
-      <div class="flex items-center gap-1.5 flex-1 min-w-0">
-        <select id="bankrollSelect" onchange="switchBankroll()" class="bg-slate-800 text-sm font-bold rounded-lg px-2.5 py-1.5 border border-slate-700 truncate max-w-[140px] sm:max-w-xs"></select>
-        <button onclick="openEditBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1.5 rounded-lg border border-slate-700 shrink-0" title="Editar ou apagar banca">⚙️</button>
+ <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-10 flex justify-between items-center gap-2">
+   <div class="flex items-center gap-2 flex-1 min-w-0">
+     <div class="flex items-center gap-1.5 shrink-0">
+        <img src="./icon.svg" alt="TrackinGreen" class="w-7 h-7 rounded-lg shadow">
+        <span class="hidden md:inline text-base font-bold tracking-tight text-slate-100">Trackin<span class="text-emerald-400">Green</span></span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
-        <span id="planBadge" onclick="openUpgradeModal()" class="cursor-pointer text-[11px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">FREE</span>
-        <span id="syncStatus" class="hidden sm:inline-block text-xs px-2 py-1 rounded-full bg-slate-800 text-slate-400">A ligar...</span>
-        <button onclick="logoutUser()" class="text-xs bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 px-2 py-1.5 rounded-lg border border-slate-700" title="Terminar Sessão">Sair</button>
-      </div>
-    
+      <select id="bankrollSelect" onchange="switchBankroll()" class="bg-slate-800 text-sm font-bold rounded-lg px-2.5 py-1.5 border border-slate-700 truncate max-w-[130px] sm:max-w-xs"></select>
+      <button onclick="openEditBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1.5 rounded-lg border border-slate-700 shrink-0" title="Editar ou apagar banca">⚙️</button>
+     </div>
+     <div class="flex items-center gap-1.5 shrink-0">
+       <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
+       <span id="planBadge" onclick="openUpgradeModal()" class="cursor-pointer text-[11px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">FREE</span>
+       <span id="syncStatus" class="hidden sm:inline-block text-xs px-2 py-1 rounded-full bg-slate-800 text-slate-400">A ligar...</span>
+       <button onclick="logoutUser()" class="text-xs bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 px-2 py-1.5 rounded-lg border border-slate-700" title="Terminar Sessão">Sair</button>
+     </div>
     </header>
+
     <main class="max-w-4xl mx-auto p-4 space-y-5">
       <div id="statusBanner" class="p-4 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-between">
         <div>
