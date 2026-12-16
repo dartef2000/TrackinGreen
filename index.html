@@ -7,7 +7,7 @@
    <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TrackinGreen">
   <meta name="apple-mobile-web-app-title" content="Bancas">
   <link rel="manifest" href="manifest.json">
   <script>
@@ -20,11 +20,11 @@
   <!-- Ecrã de Login / Registo -->
   <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl">
-      <div class="text-center space-y-1">
-        <span class="text-3xl">📊</span>
-        <h1 class="text-xl font-bold text-slate-100">TrackinGreen — Gestão de Banca & Apostas</h1>
-        <p class="text-xs text-slate-400">Gere as tuas bancas e analisa o teu desempenho</p>
-      </div>
+  <div class="text-center space-y-2">
+    <img src="./icon.svg" alt="TrackinGreen" class="w-12 h-12 mx-auto rounded-xl shadow-lg">
+    <h1 class="text-2xl font-bold text-slate-100">Trackin<span class="text-emerald-400">Green</span></h1>
+    <p class="text-xs text-slate-400">Gere as tuas bancas e analisa o teu desempenho</p>
+  </div>
 
       <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
         <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-emerald-500 text-slate-950 transition-all">Entrar</button>
