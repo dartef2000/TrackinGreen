@@ -1,0 +1,27 @@
+<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="greenGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <!-- Fundo arredondado estilo App -->
+  <rect width="512" height="512" rx="115" fill="url(#bgGrad)"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#1e293b" stroke-width="8"/>
+  
+  <!-- Barras subtis de banca -->
+  <rect x="115" y="290" width="48" height="100" rx="12" fill="#1e293b"/>
+  <rect x="195" y="235" width="48" height="155" rx="12" fill="#1e293b"/>
+  <rect x="275" y="185" width="48" height="205" rx="12" fill="#1e293b"/>
+  <rect x="355" y="125" width="48" height="265" rx="12" fill="url(#greenGrad)" opacity="0.25"/>
+
+  <!-- Linha de tendencia Green -->
+  <path d="M 120 310 L 210 250 L 290 205 L 385 115" fill="none" stroke="url(#greenGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Seta / Ponto Green no topo -->
+  <polyline points="325,115 385,115 385,175" fill="none" stroke="#34d399" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
