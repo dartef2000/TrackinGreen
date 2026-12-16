@@ -1,23 +1,16 @@
 {
-  "name": "Dashboard Apostas",
-  "short_name": "Apostas",
-  "description": "Gestão profissional de apostas desportivas",
-  "start_url": "./",
-  "scope": "./",
+  "name": "TrackinGreen - Gestão de Banca e Apostas",
+  "short_name": "TrackinGreen",
+  "description": "Plataforma profissional de gestão de bancas, análise de ROI e acompanhamento de apostas desportivas.",
+  "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='280' fill='%23020617'%3E%E2%82%AC%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='280' fill='%23020617'%3E%E2%82%AC%3C/text%3E%3C/svg%3E",
-      "sizes": "512x512",
+      "src": "./icon.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
