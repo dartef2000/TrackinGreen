@@ -128,7 +128,7 @@
             <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">PRO</span>
           </div>
           <button type="button" id="copyTelegramBtn" onclick="copyTelegramReport()" class="text-xs bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition-colors">
-            <span>✈️</span> Copiar Resumo para o Telegram
+            <span>✈️</span> Copiar Resumo
           </button>
         </div>
 
@@ -148,10 +148,10 @@
         </div>
 
         <!-- Bloqueio Visual para Utilizadores Free -->
-        <div id="lockAdvancedOverlay" onclick="openUpgradeModal('A Análise por Casa, por Tipo de Aposta e o Resumo para Telegram são exclusivos do Plano Pro.')" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-[4px] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-slate-950/75 transition-all z-10">
+        <div id="lockAdvancedOverlay" onclick="openUpgradeModal('A Análise por Casa, por Tipo de Aposta e o Resumo são exclusivos do Plano Pro.')" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-[4px] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-slate-950/75 transition-all z-10">
           <span class="text-2xl mb-1">🔒</span>
           <p class="text-sm font-bold text-white">Métricas Avançadas Exclusivas PRO</p>
-          <p class="text-xs text-slate-400 max-w-xs mt-1">Vê em que casa tens mais lucro, analisa Simples vs. Múltiplas e exporta relatórios para o Telegram.</p>
+          <p class="text-xs text-slate-400 max-w-xs mt-1">Vê em que casa tens mais lucro, analisa Simples vs. Múltiplas e exporta relatórios.</p>
           <span class="mt-3 text-xs font-bold bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl">Desbloquear Plano Pro</span>
         </div>
       </div>
@@ -1102,7 +1102,7 @@
 
     window.copyTelegramReport = async () => {
       if (!isProUser()) {
-        openUpgradeModal("A exportação de relatórios para Telegram é exclusiva do Plano Pro.");
+        openUpgradeModal("A exportação de relatórios é exclusiva do Plano Pro.");
         return;
       }
       if (!lastTelegramSummary) return;
@@ -1110,7 +1110,7 @@
         await navigator.clipboard.writeText(lastTelegramSummary);
         const btn = document.getElementById("copyTelegramBtn");
         const orig = btn.innerHTML;
-        btn.innerHTML = `<span>✅</span> Copiado para Telegram!`;
+        btn.innerHTML = `<span>✅</span> Copiado!`;
         setTimeout(() => { btn.innerHTML = orig; }, 2000);
       } catch (e) {
         alert("Não foi possível copiar automaticamente.");
