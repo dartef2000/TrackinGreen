@@ -21,7 +21,26 @@
   <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl">
   <div class="text-center space-y-2">
-    <img src="./icon.svg" alt="TrackinGreen" class="w-12 h-12 mx-auto rounded-xl shadow-lg">
+    <svg viewBox="0 0 512 512" class="w-12 h-12 mx-auto rounded-xl shadow-lg">
+  <defs>
+    <linearGradient id="bgGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="greenGrad1" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#bgGrad1)"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#1e293b" stroke-width="8"/>
+  <rect x="115" y="290" width="48" height="100" rx="12" fill="#1e293b"/>
+  <rect x="195" y="235" width="48" height="155" rx="12" fill="#1e293b"/>
+  <rect x="275" y="185" width="48" height="205" rx="12" fill="#1e293b"/>
+  <rect x="355" y="125" width="48" height="265" rx="12" fill="url(#greenGrad1)" opacity="0.25"/>
+  <path d="M 120 310 L 210 250 L 290 205 L 385 115" fill="none" stroke="url(#greenGrad1)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="325,115 385,115 385,175" fill="none" stroke="#34d399" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
     <h1 class="text-2xl font-bold text-slate-100">Trackin<span class="text-emerald-400">Green</span></h1>
     <p class="text-xs text-slate-400">Gere as tuas bancas e analisa o teu desempenho</p>
   </div>
@@ -56,7 +75,26 @@
  <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-10 flex justify-between items-center gap-2">
    <div class="flex items-center gap-2 flex-1 min-w-0">
      <div class="flex items-center gap-1.5 shrink-0">
-        <img src="./icon.svg" alt="TrackinGreen" class="w-7 h-7 rounded-lg shadow">
+        <svg viewBox="0 0 512 512" class="w-7 h-7 rounded-lg shadow shrink-0">
+  <defs>
+    <linearGradient id="bgGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="greenGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#bgGrad2)"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#1e293b" stroke-width="8"/>
+  <rect x="115" y="290" width="48" height="100" rx="12" fill="#1e293b"/>
+  <rect x="195" y="235" width="48" height="155" rx="12" fill="#1e293b"/>
+  <rect x="275" y="185" width="48" height="205" rx="12" fill="#1e293b"/>
+  <rect x="355" y="125" width="48" height="265" rx="12" fill="url(#greenGrad2)" opacity="0.25"/>
+  <path d="M 120 310 L 210 250 L 290 205 L 385 115" fill="none" stroke="url(#greenGrad2)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="325,115 385,115 385,175" fill="none" stroke="#34d399" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
         <span class="hidden md:inline text-base font-bold tracking-tight text-slate-100">Trackin<span class="text-emerald-400">Green</span></span>
       </div>
       <select id="bankrollSelect" onchange="switchBankroll()" class="bg-slate-800 text-sm font-bold rounded-lg px-2.5 py-1.5 border border-slate-700 truncate max-w-[130px] sm:max-w-xs"></select>
