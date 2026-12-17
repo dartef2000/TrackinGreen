@@ -102,7 +102,7 @@
         </div>
         <div id="promoCodeWrapper" class="hidden">
           <label class="block text-xs text-slate-400 mb-1">Código Promocional <span class="text-slate-500">(Opcional)</span></label>
-          <input type="text" id="authPromoCode" placeholder="Ex: TIPSTER10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm uppercase focus:outline-none focus:border-emerald-500">
+          <input type="text" id="authPromoCode" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm uppercase focus:outline-none focus:border-emerald-500">
         </div>
         <p id="authErrorMsg" class="text-xs text-rose-400 hidden"></p>
         <button type="submit" id="authSubmitBtn" class="w-full mt-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-3 rounded-xl transition-colors">Entrar na Conta</button>
@@ -144,7 +144,6 @@
      <div class="flex items-center gap-1.5 shrink-0">
        <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
        <span id="planBadge" onclick="openUpgradeModal()" class="cursor-pointer text-[11px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">FREE</span>
-       <span id="syncStatus" class="hidden sm:inline-block text-xs px-2 py-1 rounded-full bg-slate-800 text-slate-400">A ligar...</span>
        <button onclick="logoutUser()" class="text-xs bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 px-2 py-1.5 rounded-lg border border-slate-700" title="Terminar Sessão">Sair</button>
      </div>
     </header>
@@ -276,7 +275,7 @@
       <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl text-center space-y-1">
         <p id="upgradePriceLabel" class="text-xs text-slate-400 uppercase font-semibold">PREÇO</p>
         <p id="upgradePriceValue" class="text-2xl font-extrabold text-emerald-400">19,99 € <span class="text-xs font-normal text-slate-400">/ mês</span></p>
-        <p id="upgradePromoBadge" class="text-[11px] text-emerald-400 hidden">Tarifa Exclusiva de Comunidade aplicada!</p>
+        <p id="upgradePromoBadge" class="text-[11px] text-emerald-400 hidden">Preço Exclusivo da Comunidade aplicado!</p>
       </div>
       <button type="button" onclick="requestProAccess()" id="requestProBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl transition-colors">
         Quero o Plano Pro
@@ -318,11 +317,10 @@
   <!-- Modal Nova Aposta -->
   <div id="betModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-        <h3 id="betModalTitle" class="text-lg font-bold">Nova Aposta</h3>
-        <button onclick="editBet('${bet.id}')" class="text-slate-500 hover:text-emerald-400 text-xs p-1" title="Editar">✏️</button>
-        <button onclick="deleteBet('${bet.id}')" class="text-slate-600 hover:text-rose-400 text-xs p-1" title="Apagar">✕</button>
-      </div>
+     <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+      <h3 id="betModalTitle" class="text-lg font-bold">Nova Aposta</h3>
+      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+     </div>
       <form id="betForm" class="space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -563,8 +561,6 @@
       });
 
       unsubBets = onSnapshot(query(betsCol, orderBy("timestamp", "asc")), (snap) => {
-        const statusEl = document.getElementById("syncStatus");
-        statusEl.textContent = "Sincronizado";
         statusEl.className = "hidden sm:inline-block text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
 
         allBets = [];
@@ -572,7 +568,6 @@
         updateDashboard();
       }, (err) => {
         console.error(err);
-        const statusEl = document.getElementById("syncStatus");
         statusEl.textContent = "Erro de ligação";
         statusEl.className = "hidden sm:inline-block text-xs px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400";
       });
@@ -598,11 +593,11 @@
       }
 
       if (userProfile.promoCode) {
-        priceLabel.textContent = `Tarifa Exclusiva (${userProfile.promoCode})`;
+        priceLabel.textContent = `PREÇO (${userProfile.promoCode})`;
         priceValue.innerHTML = `9,99 € <span class="text-xs font-normal text-slate-400">/ mês vitalícios</span>`;
         promoBadge.classList.remove("hidden");
       } else {
-        priceLabel.textContent = "Tarifa Oficial";
+        priceLabel.textContent = "PREÇO";
         priceValue.innerHTML = `19,99 € <span class="text-xs font-normal text-slate-400">/ mês</span>`;
         promoBadge.classList.add("hidden");
       }
@@ -1333,16 +1328,20 @@
       document.getElementById("betModal").classList.add("flex");
     };
 
-    window.closeModal = () => {
-      editingBetId = null;
-      document.getElementById("betModalTitle").textContent = "Nova Aposta";
-      document.getElementById("saveBtn").textContent = "Guardar Aposta";
-      document.getElementById("betForm").reset();
-      handleTypeChange();
-      const modal = document.getElementById("betModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
+ window.closeModal = () => {
+   editingBetId = null;
+   const titleEl = document.getElementById("betModalTitle");
+   const saveBtn = document.getElementById("saveBtn");
+   if (titleEl) titleEl.textContent = "Nova Aposta";
+   if (saveBtn) saveBtn.textContent = "Guardar Aposta";
+   document.getElementById("betForm")?.reset();
+   if (typeof handleTypeChange === "function") handleTypeChange();
+   const modal = document.getElementById("betModal");
+   if (modal) {
+     modal.classList.add("hidden");
+     modal.classList.remove("flex");
+   }
+ };
 
     window.openNewBankModal = () => {
       if (!isProUser() && banks.length >= 2) {
