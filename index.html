@@ -568,19 +568,15 @@
       });
 
       unsubBets = onSnapshot(query(betsCol, orderBy("timestamp", "asc")), (snap) => {
-        statusEl.className = "hidden sm:inline-block text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
-
         allBets = [];
         snap.forEach(d => allBets.push({ id: d.id, ...d.data() }));
         updateDashboard();
       }, (err) => {
-        console.error(err);
-        statusEl.textContent = "Erro de ligação";
-        statusEl.className = "hidden sm:inline-block text-xs px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400";
+        console.error("Erro ao carregar apostas:", err);
       });
     });
 
-        function isProUser() {
+    function isProUser() {
       return userProfile.plan === "pro";
     }
     window.isProUser = isProUser;
