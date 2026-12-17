@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apostas-v17';
+const CACHE_NAME = 'apostas-v20';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -12,5 +12,7 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  e.respondWith(
+    fetch(e.request).catch(() => caches.match(e.request).then(res => res || new Response('', { status: 404 })))
+  );
 });
