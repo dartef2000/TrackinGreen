@@ -1197,13 +1197,43 @@
         msg.className = "text-base font-bold mt-1 text-slate-200";
         icon.textContent = "⚖️";
       }
+      
+      const statusFilter = document.getElementById("filterStatus")?.value || "all";
+      const typeFilter = document.getElementById("filterType")?.value || "all";
 
+      const filteredBets = bets.filter(bet => {
+        if (statusFilter !== "all") {
+          if (statusFilter === "won" && !(bet.result !== "pending" && bet.profit > 0.001)) return false;
+          if (statusFilter === "lost" && !(bet.result !== "pending" && bet.profit < -0.001)) return false;
+          if (statusFilter === "pending" && bet.result !== "pending") return false;
+          if (statusFilter === "void" && !(bet.result === "void" || (bet.result !== "pending" && Math.abs(bet.profit) <= 0.001))) return false;
+        }
+        if (typeFilter !== "all") {
+          const bType = bet.type || "Simples";
+          if (typeFilter === "Simples" && bType !== "Simples") return false;
+          if (typeFilter === "Múltipla" && !bType.startsWith("Múltipla")) return false;
+        }
+        return true;
+      });
+
+      const filterSummaryEl = document.getElementById("filteredStatsSummary");
+      if (filterSummaryEl) {
+        if (statusFilter !== "all" || typeFilter !== "all") {
+          const fProfit = filteredBets.reduce((acc, b) => acc + (b.result === "pending" ? 0 : b.profit), 0);
+          const fStaked = filteredBets.reduce((acc, b) => acc + (b.result === "pending" || b.result === "void" ? 0 : b.stake), 0);
+          const fRoi = fStaked > 0 ? (fProfit / fStaked) * 100 : 0;
+          filterSummaryEl.innerHTML = `Filtro (${filteredBets.length}): <strong class="${fProfit >= 0 ? "text-emerald-400" : "text-rose-400"}">${fProfit >= 0 ? "+" : ""}${fProfit.toFixed(2)} €</strong> • ROI: <strong>${fRoi.toFixed(1)}%</strong>`;
+        } else {
+          filterSummaryEl.textContent = "";
+        }
+      }
+      
       const listEl = document.getElementById("betsList");
-      if (bets.length === 0) {
-        listEl.innerHTML = `<p class="p-6 text-center text-sm text-slate-500">Carrega no botão "+" para registar a tua primeira aposta nesta banca.</p>`;
+      if (filteredBets.length === 0) {
+        listEl.innerHTML = `<p class="p-6 text-center text-sm text-slate-500">${bets.length === 0 ? 'Carrega no botão "+" para registar a tua primeira aposta nesta banca.' : 'Nenhuma aposta corresponde aos filtros selecionados.'}</p>`;
       } else {
-        listEl.innerHTML = [...bets].reverse().map(bet => {
-       const isPending = bet.result === "pending";
+        listEl.innerHTML = [...filteredBets].reverse().map(bet => {
+      const isPending = bet.result === "pending";
        const isPositive = !isPending && bet.profit > 0.001;
        const isNegative = !isPending && bet.profit < -0.001;
        const badgeColor = isPending ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
