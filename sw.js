@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apostas-v30';
+const CACHE_NAME = 'apostas-v31';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
