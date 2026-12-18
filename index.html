@@ -143,6 +143,7 @@
      </div>
      <div class="flex items-center gap-1.5 shrink-0">
        <button onclick="openNewBankModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700">+ Banca</button>
+       <button id="adminNavBtn" onclick="openAdminModal()" class="hidden text-xs font-bold bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 px-2.5 py-1.5 rounded-lg border border-purple-500/40">Admin</button>
        <span id="planBadge" onclick="openUpgradeModal()" class="cursor-pointer text-[11px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">FREE</span>
        <button onclick="logoutUser()" class="text-xs bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 px-2 py-1.5 rounded-lg border border-slate-700" title="Terminar Sessão">Sair</button>
      </div>
@@ -400,6 +401,49 @@
     </div>
   </div>
 
+  <!-- Modal de Administração e Afiliados -->
+  <div id="adminModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex justify-between items-center">
+        <div>
+          <h3 class="text-base font-bold text-white">Painel de Administração & Afiliados</h3>
+          <p class="text-xs text-slate-400">Gerir planos PRO, cargos e comissões por código promocional</p>
+        </div>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-5">
+        <!-- Resumo de Códigos Promocionais -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Desempenho por Código Promocional</h4>
+          <div id="adminPromoSummary" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Pesquisa e Lista de Utilizadores -->
+        <div class="space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Utilizadores Registados (<span id="adminTotalUsers">0</span>)</h4>
+            <input id="adminSearchInput" oninput="renderAdminUsers()" type="text" placeholder="Pesquisar por email ou código..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 w-full sm:w-64 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="border border-slate-800 rounded-xl overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-800/70 text-slate-400">
+                <tr>
+                  <th class="p-2.5">Email</th>
+                  <th class="p-2.5">Código</th>
+                  <th class="p-2.5">Plano</th>
+                  <th class="p-2.5">Cargo</th>
+                  <th class="p-2.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersTableBody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     const host = ["https://www", "gstatic", "com"].join(".");
     const pasta = ["", "firebasejs", "10.8.0", ""].join("/");
@@ -407,8 +451,8 @@
 
     const { initializeApp } = await import(cdn + "firebase-app.js");
     const { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } = await import(cdn + "firebase-auth.js");
-    const { getFirestore, collection, addDoc, setDoc, getDoc, onSnapshot, query, orderBy, deleteDoc, doc } = await import(cdn + "firebase-firestore.js");
-
+    const { getFirestore, collection, addDoc, setDoc, getDoc, getDocs, updateDoc, onSnapshot, query, orderBy, deleteDoc, doc } = await import(cdn + "firebase-firestore.js");
+    
     const firebaseConfig = {
       apiKey: ["AIzaSyAqGHCBLbXM9Kt", "DB65ocb3FDXCPDL", "YT4"].join("-"),
       authDomain: ["dashboard-apostas-cd4f2", "firebaseapp", "com"].join("."),
@@ -423,7 +467,7 @@
     const db = getFirestore(app);
 
     let currentUser = null;
-    let userProfile = { plan: "free", promoCode: "" };
+    let userProfile = { plan: "free", promoCode: "", role: "user" };
     let banksCol = null;
     let betsCol = null;
     let unsubBanks = null;
@@ -595,6 +639,20 @@
       const priceLabel = document.getElementById("upgradePriceLabel");
       const priceValue = document.getElementById("upgradePriceValue");
       const promoBadge = document.getElementById("upgradePromoBadge");
+
+      if (isProUser()) {
+        badge.textContent = "PRO ★";
+        badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
+      } else {
+        badge.textContent = "FREE";
+        badge.className = "cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25";
+      }
+
+      const adminBtn = document.getElementById("adminNavBtn");
+      if (adminBtn) {
+        if (userProfile.role === "admin") adminBtn.classList.remove("hidden");
+        else adminBtn.classList.add("hidden");
+      }
 
       if (isProUser()) {
         badge.textContent = "PRO ★";
@@ -1398,6 +1456,111 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
+    
+    let adminUsersCache = [];
+
+    window.openAdminModal = async () => {
+      if (userProfile.role !== "admin") return;
+      document.getElementById("adminModal").classList.remove("hidden");
+      await loadAdminData();
+    };
+
+    window.closeAdminModal = () => {
+      document.getElementById("adminModal").classList.add("hidden");
+    };
+
+    async function loadAdminData() {
+      const tbody = document.getElementById("adminUsersTableBody");
+      tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">A carregar utilizadores...</td></tr>`;
+      const snap = await getDocs(collection(db, "users"));
+      adminUsersCache = [];
+      snap.forEach(d => adminUsersCache.push({ uid: d.id, ...d.data() }));
+      adminUsersCache.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderAdminPromoStats();
+      renderAdminUsers();
+    }
+
+    function renderAdminPromoStats() {
+      const container = document.getElementById("adminPromoSummary");
+      const stats = {};
+      adminUsersCache.forEach(u => {
+        const code = (u.promoCode || "").trim().toUpperCase() || "SEM CÓDIGO";
+        if (!stats[code]) stats[code] = { total: 0, pro: 0 };
+        stats[code].total += 1;
+        if (u.plan === "pro") stats[code].pro += 1;
+      });
+
+      const entries = Object.entries(stats).sort((a, b) => b[1].total - a[1].total);
+      container.innerHTML = entries.map(([code, data]) => `
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-xs ${code === "SEM CÓDIGO" ? "text-slate-400" : "text-emerald-400"}">${code}</span>
+            <span class="text-[11px] bg-slate-900 px-2 py-0.5 rounded-full text-slate-300">${data.total} reg.</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Ativos PRO: <strong class="text-amber-300">${data.pro}</strong></p>
+        </div>
+      `).join("");
+    }
+
+    window.renderAdminUsers = () => {
+      const term = (document.getElementById("adminSearchInput")?.value || "").toLowerCase();
+      const filtered = adminUsersCache.filter(u =>
+        (u.email || "").toLowerCase().includes(term) ||
+        (u.promoCode || "").toLowerCase().includes(term)
+      );
+
+      document.getElementById("adminTotalUsers").textContent = filtered.length;
+      const tbody = document.getElementById("adminUsersTableBody");
+
+      tbody.innerHTML = filtered.map(u => {
+        const isPro = u.plan === "pro";
+        const isAdm = u.role === "admin";
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="p-2.5 font-medium text-slate-200">${u.email || u.uid}</td>
+            <td class="p-2.5 text-slate-400">${u.promoCode || "—"}</td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isPro ? "bg-emerald-500/20 text-emerald-400" : "bg-slate-800 text-slate-400"}">
+                ${isPro ? "PRO" : "FREE"}
+              </span>
+            </td>
+            <td class="p-2.5 text-slate-400">${isAdm ? "Admin" : "User"}</td>
+            <td class="p-2.5 text-right space-x-1.5">
+              <button onclick="toggleUserPlan('${u.uid}', '${isPro ? "free" : "pro"}')" class="px-2.5 py-1 rounded-lg font-semibold ${isPro ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"}">
+                ${isPro ? "Mudar p/ FREE" : "Ativar PRO"}
+              </button>
+              <button onclick="toggleUserRole('${u.uid}', '${isAdm ? "user" : "admin"}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-purple-500/20 text-purple-300 border border-slate-700" title="Alternar permissão de Admin">
+                ${isAdm ? "Tirar Admin" : "Dar Admin"}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    window.toggleUserPlan = async (targetUid, newPlan) => {
+      await updateDoc(doc(db, "users", targetUid), { plan: newPlan });
+      if (targetUid === currentUser.uid) {
+        userProfile.plan = newPlan;
+        updatePlanUI();
+      }
+      await loadAdminData();
+    };
+
+    window.toggleUserRole = async (targetUid, newRole) => {
+      if (targetUid === currentUser.uid && newRole !== "admin") {
+        if (!confirm("Tens a certeza que queres remover o teu próprio acesso Admin?")) return;
+      }
+      await updateDoc(doc(db, "users", targetUid), { role: newRole });
+      if (targetUid === currentUser.uid) {
+        userProfile.role = newRole;
+        updatePlanUI();
+        closeAdminModal();
+        return;
+      }
+      await loadAdminData();
+    };
+
   </script>
 </body>
 </html>
