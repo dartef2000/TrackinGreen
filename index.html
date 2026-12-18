@@ -457,10 +457,10 @@
       const submitBtn = document.getElementById("authSubmitBtn");
       document.getElementById("authErrorMsg").classList.add("hidden");
 
-      if (new URLSearchParams(window.location.search).get("mode") === "register") {
+      if (window.location.hash === "#register" || new URLSearchParams(window.location.search).get("mode") === "register") {
         window.switchAuthTab("register");
       }
-
+      
       if (mode === "login") {
         loginBtn.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 transition-all";
         regBtn.className = "py-2 rounded-lg text-slate-400 hover:text-white transition-all";
