@@ -545,6 +545,9 @@
         document.getElementById("authScreen").style.display = "flex";
         document.getElementById("appContainer").classList.add("hidden");
         document.getElementById("appContainer").style.display = "none";
+        if (window.location.hash === "#register") {
+          window.switchAuthTab("register");
+        }
         return;
       }
 
