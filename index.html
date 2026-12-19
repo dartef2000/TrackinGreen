@@ -259,8 +259,8 @@
           <div class="flex flex-wrap items-center gap-2">
             <select id="filterStatus" onchange="handleHistoryFilterChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
               <option value="all">Estado: Todos</option>
-              <option value="won">✓ Ganhas (Green)</option>
-              <option value="lost">✕ Perdidas (Red)</option>
+              <option value="won">✓ Ganhas</option>
+              <option value="lost">✕ Perdidas</option>
               <option value="pending">⏳ Pendentes</option>
               <option value="void">↺ Anuladas</option>
             </select>
@@ -268,6 +268,7 @@
               <option value="all">Tipo: Todos</option>
               <option value="Simples">Simples</option>
               <option value="Múltipla">Múltiplas</option>
+              <option value="Combinada">Combinadas</option>
             </select>
           </div>
           <div id="filteredStatsSummary" class="text-[11px] text-slate-400"></div>
@@ -1233,9 +1234,10 @@
           if (statusFilter === "void" && !(bet.result === "void" || (bet.result !== "pending" && Math.abs(bet.profit) <= 0.001))) return false;
         }
         if (typeFilter !== "all") {
-          const bType = bet.type || "Simples";
-          if (typeFilter === "Simples" && bType !== "Simples") return false;
-          if (typeFilter === "Múltipla" && !bType.startsWith("Múltipla")) return false;
+          const bType = (bet.type || "Simples").toLowerCase();
+          if (typeFilter === "Simples" && bType !== "simples") return false;
+          if (typeFilter === "Múltipla" && !bType.includes("múltipla") && !bType.includes("multipla")) return false;
+          if (typeFilter === "Combinada" && !bType.includes("combinada")) return false;
         }
         return true;
       });
@@ -1613,6 +1615,63 @@
         return;
       }
       await loadAdminData();
+    };
+      await loadAdminData();
+    };
+
+    window.handleHistoryFilterChange = () => {
+      if (!isProUser()) {
+        document.getElementById("filterStatus").value = "all";
+        document.getElementById("filterType").value = "all";
+        openUpgradeModal("Os Filtros Avançados de Histórico são exclusivos do Plano Pro.");
+        return;
+      }
+      updateDashboard();
+    };
+
+    window.exportBetsCSV = () => {
+      if (!isProUser()) {
+        openUpgradeModal("A Exportação de Relatórios em CSV / Excel é exclusiva do Plano Pro.");
+        return;
+      }
+
+      const activeBank = banks.find(b => b.id === currentBankId) || { name: "Banca" };
+      const betsToExport = allBets.filter(b => (b.bankId || "default") === currentBankId);
+
+      if (betsToExport.length === 0) {
+        alert("Não existem apostas nesta banca para exportar.");
+        return;
+      }
+
+      const headers = ["Data", "Banca", "Casa", "Tipo", "Evento", "Stake (€)", "Odd", "Estado", "Lucro (€)"];
+      const rows = betsToExport.map(b => {
+        const dt = b.timestamp ? new Date(b.timestamp).toLocaleDateString("pt-PT") : "";
+        const status = b.result === "pending" ? "Pendente" : b.profit > 0.001 ? "Ganha" : b.profit < -0.001 ? "Perdida" : "Anulada";
+        const safeEvent = `"${String(b.event || "").replace(/"/g, '""')}"`;
+        const safeBookie = `"${String(b.bookie || "").replace(/"/g, '""')}"`;
+        return [
+          dt,
+          `"${activeBank.name}"`,
+          safeBookie,
+          `"${b.type || "Simples"}"`,
+          safeEvent,
+          Number(b.stake || 0).toFixed(2).replace(".", ","),
+          Number(b.odd || 0).toFixed(2).replace(".", ","),
+          status,
+          (b.result === "pending" ? "0,00" : Number(b.profit || 0).toFixed(2).replace(".", ","))
+        ].join(";");
+      });
+
+      const csvContent = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `TrackinGreen_${activeBank.name.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     };
 
   </script>
