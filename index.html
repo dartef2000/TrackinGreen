@@ -715,15 +715,24 @@
     window.requestProAccess = async () => {
       const btn = document.getElementById("requestProBtn");
       btn.disabled = true;
-      btn.textContent = "Pedido registado! ✓";
+      btn.textContent = "A abrir assistente Telegram...";
+
       if (currentUser) {
-        await setDoc(doc(db, "users", currentUser.uid), { interestedInPro: true, requestedAt: Date.now() }, { merge: true });
+        await setDoc(doc(db, "users", currentUser.uid), {
+          interestedInPro: true,
+          requestedAt: Date.now()
+        }, { merge: true });
       }
+
+      const startParam = userProfile.promoCode ? "promo" : "pro";
+      const telegramUrl = `https://t.me{startParam}`;
+      window.open(telegramUrl, "_blank", "noopener,noreferrer");
+
       setTimeout(() => {
         btn.disabled = false;
-        btn.textContent = "Quero Acesso Pro (Em Breve)";
+        btn.textContent = "Quero o Plano Pro";
         closeUpgradeModal();
-      }, 1500);
+      }, 1000);
     };
 
     function renderBankSelect() {
@@ -1569,7 +1578,10 @@
         const isPro = u.plan === "pro";
         const isAdm = u.role === "admin";
         return `
-          <tr class="hover:bg-slate-800/40">
+            <td class="p-2.5 font-medium text-slate-200">
+              ${u.email || u.uid}
+              ${(!isPro && u.interestedInPro) ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">🔔 Pedido PRO</span>` : ""}
+            </td>
             <td class="p-2.5 font-medium text-slate-200">${u.email || u.uid}</td>
             <td class="p-2.5 text-slate-400">${u.promoCode || "—"}</td>
             <td class="p-2.5">
@@ -1592,7 +1604,7 @@
     };
 
     window.toggleUserPlan = async (targetUid, newPlan) => {
-      await updateDoc(doc(db, "users", targetUid), { plan: newPlan });
+      await updateDoc(doc(db, "users", targetUid), { plan: newPlan, interestedInPro: false });
       if (targetUid === currentUser.uid) {
         userProfile.plan = newPlan;
         updatePlanUI();
