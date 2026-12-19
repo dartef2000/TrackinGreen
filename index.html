@@ -725,7 +725,7 @@
       }
 
       const startParam = userProfile.promoCode ? "promo" : "pro";
-      const telegramUrl = `https://t.me{startParam}`;
+      const telegramUrl = "https://t.me" + startParam;      
       window.open(telegramUrl, "_blank", "noopener,noreferrer");
 
       setTimeout(() => {
